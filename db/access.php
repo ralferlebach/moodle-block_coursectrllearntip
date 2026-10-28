@@ -1,5 +1,5 @@
 <?php
-// This file is part of Moodle - http://moodle.org/
+// This file is part of Moodle - https://moodle.org/
 //
 // Moodle is free software: you can redistribute it and/or modify
 // it under the terms of the GNU General Public License as published by
@@ -12,34 +12,39 @@
 // GNU General Public License for more details.
 //
 // You should have received a copy of the GNU General Public License
-// along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
+// along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
 
 /**
- * Capability definitions for block_coursectrl.
+ * Capability definitions for block_coursectrllearntip.
  *
- * @package    block_coursectrl
- * @copyright  2026 Course Control Hub Contributors
+ * @package    block_coursectrllearntip
+ * @copyright  2026 Ralf Erlebach
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
 defined('MOODLE_INTERNAL') || die();
 
-// The block itself adds no capabilities beyond what Moodle core provides
-// for blocks (addinstance, myaddinstance). All functional capabilities
-// are defined in local_coursectrl/db/access.php.
-
 $capabilities = [
-    'block/coursectrl:addinstance' => [
-        'captype'      => 'write',
+    // Course editors may add the block to a course page.
+    'block/coursectrllearntip:addinstance' => [
+        'riskbitmask' => RISK_SPAM | RISK_XSS,
+        'captype' => 'write',
         'contextlevel' => CONTEXT_BLOCK,
-        'archetypes'   => [
+        'archetypes' => [
             'editingteacher' => CAP_ALLOW,
-            'manager'        => CAP_ALLOW,
+            'manager' => CAP_ALLOW,
         ],
+        'clonepermissionsfrom' => 'moodle/site:manageblocks',
     ],
-    'block/coursectrl:myaddinstance' => [
-        'captype'      => 'write',
-        'contextlevel' => CONTEXT_SYSTEM,
-        'archetypes'   => [],
+    // Participants who may see their own learning tip.
+    'block/coursectrllearntip:view' => [
+        'captype' => 'read',
+        'contextlevel' => CONTEXT_BLOCK,
+        'archetypes' => [
+            'student' => CAP_ALLOW,
+            'teacher' => CAP_ALLOW,
+            'editingteacher' => CAP_ALLOW,
+            'manager' => CAP_ALLOW,
+        ],
     ],
 ];

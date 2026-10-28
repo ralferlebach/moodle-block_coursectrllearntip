@@ -1,0 +1,124 @@
+{
+  "branch": "session-023",
+  "built_at": "2026-10-21T05:01:23+00:00",
+  "ci_workflows": [
+    "https://github.com/ralferlebach/moodle-block_coursectrllearntip/actions/workflows/moodle-plugin-ci-dev.yml",
+    "https://github.com/ralferlebach/moodle-block_coursectrllearntip/actions/workflows/moodle-plugin-ci-main.yml",
+    "https://github.com/ralferlebach/moodle-block_coursectrllearntip/actions/workflows/playwright.yml"
+  ],
+  "commit": "aff0d8b9ae3bbe789cc9a564976d9c4115378b20",
+  "commit_date": "2026-10-21T04:07:11+00:00",
+  "component": "block_coursectrllearntip",
+  "dependencies": {
+    "local_coursectrl": 2026102100
+  },
+  "family": [
+    {
+      "commit": "e7b84938a3062a897d88c94731aaa365a62c56ea",
+      "component": "local_coursectrl",
+      "dependencies": {},
+      "maturity": "MATURITY_STABLE",
+      "release": "1.4.0",
+      "requires": 2024100700,
+      "supported": [
+        405,
+        503
+      ],
+      "version": 2026102100
+    },
+    {
+      "commit": "6093ae86c338a915645e9a34f7812d2b59807c8a",
+      "component": "block_coursectrldates",
+      "dependencies": {
+        "local_coursectrl": 2026102100
+      },
+      "maturity": "MATURITY_STABLE",
+      "release": "1.2.1",
+      "requires": 2024100700,
+      "supported": [
+        405,
+        503
+      ],
+      "version": 2026102100
+    },
+    {
+      "commit": "aff0d8b9ae3bbe789cc9a564976d9c4115378b20",
+      "component": "block_coursectrllearntip",
+      "dependencies": {
+        "local_coursectrl": 2026102100
+      },
+      "maturity": "MATURITY_ALPHA",
+      "release": "0.2.0",
+      "requires": 2024100700,
+      "supported": [
+        405,
+        503
+      ],
+      "version": 2026102100
+    }
+  ],
+  "files_sha256": {
+    "coursectrllearntip/.phpcsignore": "9614997c128b806ff678f2d110f11bd48a3c7bb8a9ea8a82b4958bc04a9059cf",
+    "coursectrllearntip/CHANGELOG.md": "83e83a70e7898279b3ec081e03569943e227a960b7891aedf7a1608216dd8906",
+    "coursectrllearntip/LICENSE": "3972dc9744f6499f0f9b2dbf76696f2ae7ad8af9b23dde66d6af86c9dfb36986",
+    "coursectrllearntip/README.md": "2a8bbf9f4bb711e05d173a95127d7a2abc0b57591ce05862840347445155dba2",
+    "coursectrllearntip/block_coursectrllearntip.php": "1653421e6e96eaa45b65b3768257b61b72eefd9f48ce8d7c554750a1e71465f6",
+    "coursectrllearntip/classes/local/recommendation_backend.php": "1f8db6886646ebeab2467b2202eb142c1790de58ebd21d2ea2c0885c40cf2fcd",
+    "coursectrllearntip/classes/output/block_content.php": "d061e429ba30092e1e16d3f65ce737e35191a0ec8cd9c26e9d8aa85166c63026",
+    "coursectrllearntip/classes/privacy/provider.php": "3bcfcb4045cec4d2b989157f03d860dbe6ec53044c89625b3b13ae41c436fd44",
+    "coursectrllearntip/db/access.php": "b827065048882fa390a6a480197971c233402a69fa64ecd57b72ef0895203b99",
+    "coursectrllearntip/db/upgrade.php": "e8df16feb1bbdc7ce0c14233ed0cb659465433b1b7bda3a86d98ffa53587a0be",
+    "coursectrllearntip/lang/de/block_coursectrllearntip.php": "3750b38cee1a9cfd147fbfd6da72bef269c0ce141020f621abb30d9ee0038a84",
+    "coursectrllearntip/lang/en/block_coursectrllearntip.php": "78aee04f67de418eeab41d5bb57448a6538118c382f948a83ad8a85112a92eed",
+    "coursectrllearntip/styles.css": "f75a9eda46d6f44bab11078c649b5b465851bb537f233c8999b730c030d72ab6",
+    "coursectrllearntip/templates/content.mustache": "edb40eab294cd560b8918392348f9764d36cce211f1582f5cf34ee60564365fb",
+    "coursectrllearntip/tests/behat/block_coursectrllearntip.feature": "4cbefb8c16c307eeb8e92e805748802823e77fcd33d26211dcce157b89b20a48",
+    "coursectrllearntip/tests/block_test.php": "5d054487d2eec6b20860cdf6eae28e993bb774ad49d2365f31a07698f631c14a",
+    "coursectrllearntip/tests/coverage.php": "8d8c151bff9d4c2c02163e42f35acb1bd53f565a4102cf2158b4b5f27c9bea1d",
+    "coursectrllearntip/tests/generator/lib.php": "4aacaa6e7b86d1cb805a68ff994efa7aa2272aad2f1da2b1a6fbce705fce70b2",
+    "coursectrllearntip/tests/local/recommendation_backend_test.php": "81a67d0267637461ba6fd1095fc01411894c1a32da733487ad8f84faede65619",
+    "coursectrllearntip/tests/plugin_test.php": "801913527d611eefb0b41afee2e1dbc476f5f84a5fdfa4d85d15a53c90f2ce54",
+    "coursectrllearntip/tests/privacy/provider_test.php": "d6fa755570eabd5778a3e89ae2bfbe9b2582fba4b10930114b57c18b0f610334",
+    "coursectrllearntip/tests/readme_test.php": "1f7c460291135c20e024f7201a371c8d5cb379dd726aa53141492add6566af28",
+    "coursectrllearntip/version.php": "3eb459f051b81e3e497259429cedf4104f0ba217699c5e9f34aa6cb079cccff6"
+  },
+  "maturity": "MATURITY_ALPHA",
+  "release": "0.2.0",
+  "repository": "https://github.com/ralferlebach/moodle-block_coursectrllearntip",
+  "requires": 2024100700,
+  "supported": [
+    405,
+    503
+  ],
+  "verification": {
+    "coverage_lines_moodle45": {
+      "block_coursectrldates": "61.1%",
+      "block_coursectrllearntip": "96.2%",
+      "local_coursectrl": "72.3%"
+    },
+    "date": "2026-10-21",
+    "environment": "local container; PHP 8.3.6",
+    "github_actions": "not yet run (no push from the build environment)",
+    "matrix": [
+      {
+        "behat": "95 scenarios / 1101 steps passed",
+        "db": "PostgreSQL 16",
+        "fresh_install_from_zip": "passed",
+        "lint": "phplint, phpdoc, validate, savepoints, mustache, phpcs --max-warnings 0, grunt --max-lint-warnings 0",
+        "moodle": "4.5.15 (Build 20261005)",
+        "phpunit": "886 passed",
+        "playwright": "local 10, dates 12, learntip 4 passed"
+      },
+      {
+        "behat": "95 scenarios / 1101 steps passed",
+        "db": "PostgreSQL 17",
+        "fresh_install_from_zip": "passed",
+        "lint": "phplint, phpdoc, validate, savepoints, mustache, phpcs --max-warnings 0, grunt --max-lint-warnings 0",
+        "moodle": "5.3+ (Build 20261013)",
+        "phpunit": "886 passed, no deprecations",
+        "playwright": "local 10, dates 12, learntip 4 passed"
+      }
+    ]
+  },
+  "version": 2026102100
+}

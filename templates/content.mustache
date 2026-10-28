@@ -1,0 +1,66 @@
+{{!
+    @template block_coursectrllearntip/content
+
+    Learn Tip block content: the next step, an alternative and the status matrix of the
+    learner's own activities (outline = completion, fill = grade), or an honest fallback.
+
+    Context variables required for this template:
+    * status - available | missing | unsupported | not_permitted | error
+    * available - bool
+    * message, detail - fallback texts (when not available)
+    * hastip, tip {cmid, name, url, reasontext}
+    * hasalternative, alternative {cmid, name, url, reasontext}
+    * notip - text when nothing can be recommended
+    * hastiles, tiles [{cmid, name, url, linked, completion, grade, locked, label}]
+    * summary - counts line
+    * showhub, huburl
+
+    Example context (json):
+    {"status": "available", "available": true, "hastip": true,
+     "tip": {"cmid": 5, "name": "Intro", "url": "#", "reasontext": "Opens up 2 further activities."},
+     "hasalternative": false, "notip": "", "hastiles": true,
+     "tiles": [{"cmid": 5, "name": "Intro", "url": "#", "linked": true, "completion": "incomplete", "grade": "none",
+       "locked": false, "label": "Intro: not completed, not graded"}],
+     "summary": "0 of 1 completed successfully, 1 open now", "showhub": false, "huburl": "#"}
+}}
+<div class="block_coursectrllearntip-content" data-region="block_coursectrllearntip-content" data-status="{{status}}">
+    {{^available}}
+    <p class="mb-1" role="status">{{message}}</p>
+    <p class="small text-muted mb-2">{{detail}}</p>
+    {{/available}}
+    {{#available}}
+    <section class="mb-3" data-region="block_coursectrllearntip-tip" aria-labelledby="lt-tip-{{uniqid}}">
+        <h3 class="h6 mb-1" id="lt-tip-{{uniqid}}">{{#str}} tip_heading, block_coursectrllearntip {{/str}}</h3>
+        {{#hastip}}{{#tip}}
+        <p class="mb-1"><a class="fw-semibold" href="{{url}}" data-region="block_coursectrllearntip-tiplink" data-cmid="{{cmid}}">{{name}}</a></p>
+        <p class="small mb-2" data-region="block_coursectrllearntip-reason">{{reasontext}}</p>
+        {{/tip}}{{/hastip}}
+        {{^hastip}}<p class="small mb-2" role="status">{{notip}}</p>{{/hastip}}
+        {{#hasalternative}}{{#alternative}}
+        <p class="small mb-0" data-region="block_coursectrllearntip-alternative">
+            {{#str}} alternative, block_coursectrllearntip {{/str}}
+            <a href="{{url}}" data-cmid="{{cmid}}">{{name}}</a> – {{reasontext}}
+        </p>
+        {{/alternative}}{{/hasalternative}}
+    </section>
+    {{#hastiles}}
+    <section data-region="block_coursectrllearntip-matrix" aria-labelledby="lt-matrix-{{uniqid}}">
+        <h3 class="h6 mb-1" id="lt-matrix-{{uniqid}}">{{#str}} matrix_heading, block_coursectrllearntip {{/str}}</h3>
+        <p class="small mb-1" data-region="block_coursectrllearntip-summary">{{summary}}</p>
+        <ul class="block_coursectrllearntip-matrix list-unstyled d-flex flex-wrap mb-1">
+            {{#tiles}}
+            <li class="block_coursectrllearntip-tile lt-c-{{completion}} lt-g-{{grade}}{{#locked}} lt-locked{{/locked}}"
+                data-region="block_coursectrllearntip-tile" data-cmid="{{cmid}}">
+                {{#linked}}<a href="{{url}}" title="{{label}}" aria-label="{{label}}"></a>{{/linked}}
+                {{^linked}}<span title="{{label}}" role="img" aria-label="{{label}}"></span>{{/linked}}
+            </li>
+            {{/tiles}}
+        </ul>
+        <p class="small text-muted mb-2">{{#str}} matrix_legend, block_coursectrllearntip {{/str}}</p>
+    </section>
+    {{/hastiles}}
+    {{/available}}
+    {{#showhub}}
+    <a class="btn btn-sm btn-outline-secondary" href="{{huburl}}">{{#str}} openhub, block_coursectrllearntip {{/str}}</a>
+    {{/showhub}}
+</div>

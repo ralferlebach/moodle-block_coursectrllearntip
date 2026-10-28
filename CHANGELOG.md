@@ -1,0 +1,31 @@
+# Changelog
+
+All notable changes to `block_coursectrllearntip` are documented here.
+
+## [0.2.0] – Next step and activity matrix (2026102100, alpha)
+
+### Added
+- Next learning step with reason and one alternative from the learner service of
+  `local_coursectrl` (#2).
+- Activity matrix: outline = completion, fill = grade, dashed = not accessible; every tile has a
+  text label; hidden grades are never revealed (#8).
+- Honest fallbacks when the service is missing, incompatible, not permitted or failing.
+
+### Changed
+- The backend consumes a real, version-checked service answer instead of only checking that the
+  external function is registered.
+- Requires `local_coursectrl` 1.4.0 (2026102100).
+
+## [0.1.0] – P0 scaffold (2026101800, alpha)
+
+### Added
+- Component `block_coursectrllearntip` built from moodle-plugintemplate (selectively merged):
+  block class, capabilities `addinstance`/`view`, English and German strings, privacy provider
+  (verified to store nothing), upgrade function with the core name, data generator.
+- Status display: the block states honestly that the learner service of `local_coursectrl`
+  (Local #61) is not available yet; teachers get a link to Course Control Hub.
+- PHPUnit, Behat and Playwright user stories; CI from the plugin template, no time-based runs.
+
+### Removed
+- The copied `block_coursectrl` scaffold (`block_coursectrl.php`, its language files,
+  `tests/stub_test.php`, `.github/workflows/moodle-ci.yml`); listed in `db/removed_files.txt`.
