@@ -2,6 +2,19 @@
 
 All notable changes to `block_coursectrllearntip` are documented here.
 
+## [0.2.1] – Re-audit follow-up (2026120901, alpha)
+
+### Fixed
+- The answer of the learner service is validated field by field (tip, alternative, counts,
+  activities, reason/completion/grade/outcome values, links into this site); a malformed answer
+  falls back to the honest error state instead of rendering partial data or failing. The
+  renderer refuses an unchecked answer on its own; error logs carry class and code only (#12).
+
+### Changed
+- CI workflows on `main` (moodle-plugin-ci, Playwright, CodeQL, Scorecard) (#11, #13).
+- README documents which tests run where for Moodle 4.5–5.3; tests for zero, one and several
+  recommendations, hidden activities and other learners' data; Behat checks the block root (#11).
+
 ## [0.2.0] – Next step and activity matrix (2026102100, alpha)
 
 ### Added

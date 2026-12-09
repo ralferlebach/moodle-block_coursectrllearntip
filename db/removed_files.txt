@@ -1,0 +1,7 @@
+# Files removed in earlier releases. They must not exist in the repository or an installation.
+.github/workflows/moodle-ci.yml
+.github/workflows/moodle-release.yml
+block_coursectrl.php
+lang/en/block_coursectrl.php
+lang/de/block_coursectrl.php
+tests/stub_test.php
