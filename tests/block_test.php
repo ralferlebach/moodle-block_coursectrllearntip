@@ -53,10 +53,15 @@ final class block_test extends \advanced_testcase {
         $page->set_url(new \moodle_url('/course/view.php', ['id' => $course->id]));
         $page->blocks->load_blocks();
         $page->blocks->add_block_at_end_of_default_region('coursectrllearntip');
-        $instance = $this->getDataGenerator()->get_plugin_generator('block_coursectrllearntip')
-            ->create_instance(['parentcontextid' => \context_course::instance($course->id)->id,
-                'pagetypepattern' => 'course-view-*']);
-        return block_instance('coursectrllearntip', $instance, $page);
+        $instance = $this->getDataGenerator()->create_block('coursectrllearntip', [
+            'parentcontextid' => \context_course::instance($course->id)->id,
+            'pagetypepattern' => 'course-view-*',
+        ]);
+        $block = block_instance('coursectrllearntip', $instance, $page);
+        if (!$block instanceof \block_coursectrllearntip) {
+            throw new \coding_exception('block_coursectrllearntip could not be instantiated');
+        }
+        return $block;
     }
 
     /**

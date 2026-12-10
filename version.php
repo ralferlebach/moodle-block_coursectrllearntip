@@ -25,11 +25,11 @@
 defined('MOODLE_INTERNAL') || die();
 
 $plugin->component = 'block_coursectrllearntip';
-$plugin->version   = 2026120902;
+$plugin->version   = 2026121000;
 $plugin->requires  = 2024100700; // Moodle 4.5.
 $plugin->supported = [405, 503]; // Tested on Moodle 4.5 and 5.3.
 $plugin->maturity  = MATURITY_ALPHA;
-$plugin->release   = '0.2.2';
+$plugin->release   = '0.2.3';
 
 // Minimum version of local_coursectrl: 1.3.0 provides the shared evidence graph
 // (local_coursectrl\local\evidence) that Learn Tip consumes through the learner API.

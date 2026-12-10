@@ -105,13 +105,22 @@ final class plugin_test extends \advanced_testcase {
      * English and German define the same strings.
      */
     public function test_language_completeness(): void {
+        $en = self::lang_strings('en');
+        $de = self::lang_strings('de');
+        $this->assertSame(array_keys($en), array_keys($de));
+        $this->assertSame('Learn Tip', $en['pluginname']);
+    }
+
+    /**
+     * Read the raw string array of one language file of this plugin.
+     *
+     * @param string $lang Language code.
+     * @return array<string, string>
+     */
+    private static function lang_strings(string $lang): array {
         global $CFG;
         $string = [];
-        include($CFG->dirroot . '/blocks/coursectrllearntip/lang/en/block_coursectrllearntip.php');
-        $en = $string;
-        $string = [];
-        include($CFG->dirroot . '/blocks/coursectrllearntip/lang/de/block_coursectrllearntip.php');
-        $this->assertSame(array_keys($en), array_keys($string));
-        $this->assertSame('Learn Tip', $en['pluginname']);
+        include($CFG->dirroot . '/blocks/coursectrllearntip/lang/' . $lang . '/block_coursectrllearntip.php');
+        return $string;
     }
 }

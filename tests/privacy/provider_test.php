@@ -46,8 +46,10 @@ final class provider_test extends \core_privacy\tests\provider_testcase {
         $course = $this->getDataGenerator()->create_course();
         $student = $this->getDataGenerator()->create_and_enrol($course, 'student');
         $this->setAdminUser();
-        $instance = $this->getDataGenerator()->get_plugin_generator('block_coursectrllearntip')
-            ->create_instance(['parentcontextid' => \context_course::instance($course->id)->id]);
+        $instance = $this->getDataGenerator()->create_block(
+            'coursectrllearntip',
+            ['parentcontextid' => \context_course::instance($course->id)->id]
+        );
         $page = new \moodle_page();
         $page->set_context(\context_course::instance($course->id));
         $page->set_course($course);

@@ -6,7 +6,7 @@
 
 **Development notice:** Learn Tip is a small learner-facing Moodle course block, still **alpha**. It shows the learner's **next step** with a reason and an alternative, and a **status matrix** of the learner's own activities ([#2](https://github.com/ralferlebach/moodle-block_coursectrllearntip/issues/2), [#8](https://github.com/ralferlebach/moodle-block_coursectrllearntip/issues/8)). All data comes from the read-only learner service of `local_coursectrl` ([Local #61](https://github.com/ralferlebach/moodle-local_coursectrl/issues/61)) on the shared evidence graph; Learn Tip never evaluates availability itself and shows an honest message when the service is missing, incompatible, not permitted or failing.
 
-- **Release:** `0.2.2` (`2026120902`), as declared in `version.php`.
+- **Release:** `0.2.3` (`2026121000`), as declared in `version.php`.
 - **CI and release ZIP:** the workflows live in `.github/workflows/` of the repository and are not part of the release ZIP (export-ignore). The release ZIP is the `git archive` of a tagged commit; commit, family versions and the tested matrix are recorded in the CI log of that tag (no manifest file in the ZIP).
 
 ## Requirements
