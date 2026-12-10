@@ -119,9 +119,9 @@ locally on Moodle 4.5 (PostgreSQL and MariaDB), 5.0, 5.1, 5.2 and 5.3 (PostgreSQ
 | | Behat (Chrome) | 5.3 | 8.4 | MariaDB |
 | | Playwright | 4.5, 5.0, 5.3 | 8.3 | PostgreSQL |
 
-`local_coursectrl` is fetched at the exact commit pinned in `.github/coursectrl-family.json`, installed with
-`moodle-plugin-ci install --extra-plugins` and checked by `.github/scripts/verify_family.php` (version,
-classes, capabilities) before any test runs; a missing dependency is a setup error, never a skipped test.
+`local_coursectrl` is fetched from the newest commit of its `development` branch (else `main`) and installed
+with `moodle-plugin-ci install --extra-plugins`. Moodle checks the dependency declared in `version.php` during
+the install; an unmet dependency fails the install step, never a test.
 
 ## Translating this plugin
 
