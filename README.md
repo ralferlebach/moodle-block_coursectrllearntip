@@ -1,13 +1,13 @@
 # Learn Tip · `block_coursectrllearntip`
 
-[![Moodle Plugin CI (development)](https://github.com/ralferlebach/moodle-block_coursectrllearntip/actions/workflows/moodle-plugin-ci-dev.yml/badge.svg?branch=development)](https://github.com/ralferlebach/moodle-block_coursectrllearntip/actions/workflows/moodle-plugin-ci-dev.yml?query=branch%3Adevelopment) [![Moodle Plugin CI (main)](https://github.com/ralferlebach/moodle-block_coursectrllearntip/actions/workflows/moodle-plugin-ci-main.yml/badge.svg?branch=main)](https://github.com/ralferlebach/moodle-block_coursectrllearntip/actions/workflows/moodle-plugin-ci-main.yml?query=branch%3Amain) [![Status: alpha](https://img.shields.io/badge/Status-alpha%200.2.1-orange)](https://github.com/ralferlebach/moodle-block_coursectrllearntip/issues/2)
+[![CI (development)](https://github.com/ralferlebach/moodle-block_coursectrllearntip/actions/workflows/ci.yml/badge.svg?branch=development)](https://github.com/ralferlebach/moodle-block_coursectrllearntip/actions/workflows/ci.yml?query=branch%3Adevelopment) [![CI (main)](https://github.com/ralferlebach/moodle-block_coursectrllearntip/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/ralferlebach/moodle-block_coursectrllearntip/actions/workflows/ci.yml?query=branch%3Amain) [![Status: alpha](https://img.shields.io/badge/Status-alpha%200.2.2-orange)](https://github.com/ralferlebach/moodle-block_coursectrllearntip/issues/2)
 
 [![CourseCtrl Hub](https://img.shields.io/badge/Plugin%20family-CourseCtrl%20Hub-3867d6)](https://github.com/ralferlebach/moodle-local_coursectrl) [![CourseCtrl Dates](https://img.shields.io/badge/Companion-CourseCtrl%20Dates-16a085)](https://github.com/ralferlebach/moodle-block_coursectrldates) [![Learn Tip](https://img.shields.io/badge/Companion-Learn%20Tip-8e44ad)](https://github.com/ralferlebach/moodle-block_coursectrllearntip)
 
 **Development notice:** Learn Tip is a small learner-facing Moodle course block, still **alpha**. It shows the learner's **next step** with a reason and an alternative, and a **status matrix** of the learner's own activities ([#2](https://github.com/ralferlebach/moodle-block_coursectrllearntip/issues/2), [#8](https://github.com/ralferlebach/moodle-block_coursectrllearntip/issues/8)). All data comes from the read-only learner service of `local_coursectrl` ([Local #61](https://github.com/ralferlebach/moodle-local_coursectrl/issues/61)) on the shared evidence graph; Learn Tip never evaluates availability itself and shows an honest message when the service is missing, incompatible, not permitted or failing.
 
-- **Release:** `0.2.1` (`2026120901`), as declared in `version.php`.
-- **CI and release ZIP:** the workflows live in `.github/workflows/` of the repository and are not part of the release ZIP (export-ignore). Each release ZIP carries `RELEASE-MANIFEST.json` with commit, family versions and the tested matrix.
+- **Release:** `0.2.2` (`2026120902`), as declared in `version.php`.
+- **CI and release ZIP:** the workflows live in `.github/workflows/` of the repository and are not part of the release ZIP (export-ignore). The release ZIP is the `git archive` of a tagged commit; commit, family versions and the tested matrix are recorded in the CI log of that tag (no manifest file in the ZIP).
 
 ## Requirements
 
@@ -76,22 +76,52 @@ Use [GitHub Issues](https://github.com/ralferlebach/moodle-block_coursectrllearn
 
 ## Moodle release support
 
-Moodle 4.5–5.3 (`$plugin->supported = [405, 503]`). Quality gates: [#6](https://github.com/ralferlebach/moodle-block_coursectrllearntip/issues/6) – PHPUnit, Behat and Playwright user stories, GitHub CI from the plugin template.
+Moodle 4.5–5.3 (`$plugin->supported = [405, 503]`). Quality gates: [#6](https://github.com/ralferlebach/moodle-block_coursectrllearntip/issues/6) – PHPUnit, Behat and Playwright user stories, one canonical GitHub workflow (`ci.yml`).
 
 Which tests run where ([#11](https://github.com/ralferlebach/moodle-block_coursectrllearntip/issues/11)); no row is a merge gate:
 
-| Where | Moodle | PHP | Database | PHPUnit | Behat (Chrome) | Playwright |
-|---|---|---|---|---|---|---|
-| locally before each delivery | 4.5 | 8.3 | PostgreSQL | yes | yes | yes |
-| locally before each delivery | 4.5 | 8.3 | MariaDB | yes | – | – |
-| locally before each delivery | 5.3 | 8.3 | PostgreSQL | yes | yes | yes |
-| CI `development` and feature branches | 4.5 / 5.0 / 5.3 | 8.2 / 8.3 / 8.4 | PostgreSQL / MariaDB / PostgreSQL | yes | – | – |
-| CI `development` and feature branches | 4.5 / 5.3 | 8.2 / 8.3 | MariaDB / PostgreSQL | – | yes | – |
-| CI `main` | 4.5, 5.0, 5.1, 5.2, 5.3 | 8.2–8.4 (11 combinations) | PostgreSQL and MariaDB | yes | yes | – |
-| CI `playwright.yml` (push to `main`/`development`, manual) | 4.5, 5.3 | 8.3 | PostgreSQL | – | – | yes |
+All CI jobs come from one workflow (`.github/workflows/ci.yml`); the cells are versioned in
+`.github/ci-matrix.json` (generated table below). Before every delivery the same suites run
+locally on Moodle 4.5 (PostgreSQL and MariaDB), 5.0, 5.1, 5.2 and 5.3 (PostgreSQL), PHP 8.3.
 
-`local_coursectrl` comes from the family state pinned in `.github/coursectrl-family.json`; the CI log
-records its resolved commit.
+| Profile | Test | Moodle | PHP | Database |
+|---|---|---|---|---|
+| `dev` (development, its pull requests) | PHP syntax | – | 8.2, 8.4 | – |
+| | Static checks | 4.5 | 8.3 | – |
+| | Static checks | 5.3 | 8.3 | – |
+| | PHPStan | 5.3 | 8.3 | – |
+| | PHPUnit | 4.5 | 8.2 | PostgreSQL |
+| | PHPUnit | 5.0 | 8.3 | MariaDB |
+| | PHPUnit + coverage | 5.3 | 8.4 | PostgreSQL |
+| | Behat (Chrome) | 4.5 | 8.2 | MariaDB |
+| | Behat (Chrome) | 5.3 | 8.3 | PostgreSQL |
+| | Playwright | 4.5, 5.3 | 8.3 | PostgreSQL |
+| `full` (main, tags, pull requests to main) | PHP syntax | – | 8.2, 8.4 | – |
+| | Static checks | 4.5 | 8.3 | – |
+| | Static checks | 5.3 | 8.3 | – |
+| | PHPStan | 5.3 | 8.3 | – |
+| | PHPUnit | 4.5 | 8.2 | MariaDB |
+| | PHPUnit | 4.5 | 8.3 | PostgreSQL |
+| | PHPUnit | 5.0 | 8.2 | MariaDB |
+| | PHPUnit | 5.0 | 8.3 | PostgreSQL |
+| | PHPUnit | 5.1 | 8.2 | PostgreSQL |
+| | PHPUnit | 5.1 | 8.3 | MariaDB |
+| | PHPUnit | 5.1 | 8.4 | PostgreSQL |
+| | PHPUnit | 5.2 | 8.3 | MariaDB |
+| | PHPUnit | 5.2 | 8.4 | PostgreSQL |
+| | PHPUnit + coverage | 5.3 | 8.3 | PostgreSQL |
+| | PHPUnit | 5.3 | 8.4 | MariaDB |
+| | Behat (Chrome) | 4.5 | 8.2 | MariaDB |
+| | Behat (Chrome) | 5.0 | 8.3 | PostgreSQL |
+| | Behat (Chrome) | 5.1 | 8.4 | MariaDB |
+| | Behat (Chrome) | 5.2 | 8.3 | PostgreSQL |
+| | Behat (Chrome) | 5.3 | 8.3 | PostgreSQL |
+| | Behat (Chrome) | 5.3 | 8.4 | MariaDB |
+| | Playwright | 4.5, 5.0, 5.3 | 8.3 | PostgreSQL |
+
+`local_coursectrl` is fetched at the exact commit pinned in `.github/coursectrl-family.json`, installed with
+`moodle-plugin-ci install --extra-plugins` and checked by `.github/scripts/verify_family.php` (version,
+classes, capabilities) before any test runs; a missing dependency is a setup error, never a skipped test.
 
 ## Translating this plugin
 

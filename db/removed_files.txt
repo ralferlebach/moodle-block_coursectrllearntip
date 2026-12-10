@@ -5,3 +5,8 @@ block_coursectrl.php
 lang/en/block_coursectrl.php
 lang/de/block_coursectrl.php
 tests/stub_test.php
+.github/workflows/moodle-plugin-ci-dev.yml
+.github/workflows/moodle-plugin-ci-main.yml
+.github/workflows/playwright.yml
+RELEASE-MANIFEST.json
+.gitattributesZone.Identifier

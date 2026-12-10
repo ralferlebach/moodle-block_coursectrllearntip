@@ -2,6 +2,13 @@
 
 All notable changes to `block_coursectrllearntip` are documented here.
 
+## [0.2.2] – Consolidated CI (2026120902, alpha)
+
+### Changed
+- One canonical CI workflow (`ci.yml`) replaces the dev, main and Playwright copies. `local_coursectrl`
+  is installed at the exact pinned commit with `--extra-plugins` and verified before any test; the
+  README test matrix is generated from `.github/ci-matrix.json` (#11, #13). `RELEASE-MANIFEST.json` removed.
+
 ## [0.2.1] – Re-audit follow-up (2026120901, alpha)
 
 ### Fixed
