@@ -72,6 +72,16 @@ class block_content implements renderable, templatable {
             'showhub' => $this->canopenhub && $status !== recommendation_backend::STATUS_UNSUPPORTED,
             'huburl' => (new \moodle_url('/local/coursectrl/index.php', ['courseid' => $this->courseid]))->out(false),
         ];
+        // The renderer reads the answer's keys directly, so it only accepts a checked answer
+        // (Learn Tip #12, AK2); the backend validates already, this keeps the renderer safe on its own.
+        if (
+            $status === recommendation_backend::STATUS_AVAILABLE
+                && (!is_array($result['data']) || recommendation_backend::validate_overview($result['data']) !== null)
+        ) {
+            $status = recommendation_backend::STATUS_ERROR;
+            $context['status'] = $status;
+            $context['available'] = false;
+        }
         if ($status !== recommendation_backend::STATUS_AVAILABLE) {
             $context['message'] = get_string('message_' . $status, 'block_coursectrllearntip');
             $context['detail'] = get_string('detail_' . $status, 'block_coursectrllearntip');

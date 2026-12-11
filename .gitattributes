@@ -1,57 +1,34 @@
-# Normalise line endings on all text files.
-* text=auto
+# Distribution rules for `git archive` (the GitHub release tarball/zip).
+#
+# Principle: the released package is a reproducible *source* release of the
+# plugin — everything Moodle runs — but none of the development, CI or
+# load-testing machinery.
 
-# Keep generated and source artefacts byte-stable across Linux/macOS/Windows.
-# Moodle/Grunt/Rollup writes LF line endings in CI; pinning these files avoids
-# false stale-build failures caused by CRLF checkouts or editor rewrites.
-*.php      text eol=lf
-*.js       text eol=lf
-*.json     text eol=lf
-*.map      text eol=lf
-*.css      text eol=lf
-*.scss     text eol=lf
-*.mustache text eol=lf
-*.xml      text eol=lf
-*.yml      text eol=lf
-*.yaml     text eol=lf
-*.md       text eol=lf
-*.feature  text eol=lf
-*.txt      text eol=lf
-*.sh       text eol=lf
-*.svg      text eol=lf
+# --- Never distribute: repository and CI plumbing -------------------------
+/.github            export-ignore
+/.gitattributes     export-ignore
+/.gitignore         export-ignore
+/makefile           export-ignore
+/phpcs.xml          export-ignore
 
-# Binary artefacts must never be line-ending normalised.
-*.png  binary
-*.jpg  binary
-*.jpeg binary
-*.gif  binary
-*.webp binary
-*.ico  binary
-*.zip  binary
-*.gz   binary
-*.tgz  binary
+# --- Never distribute: internal documentation -----------------------------
+# Working notes, session logs and planning material are not product docs.
+# README.md and CHANGELOG.md ship (they are top level).
+/docs               export-ignore
 
-# ── Development documentation (not deployed to production) ────────────────────
-# Session logs, coding-standards prompts, and specification documents are
-# development artefacts only. They are excluded from `git archive` exports
-# (e.g. Moodle update packages) and from automated deployment pipelines that
-# use `git archive` or `export-ignore` flags.
-/docs/prompt-templates                 export-ignore
-/docs/prompt-templates/**              export-ignore
-/docs/sessions                         export-ignore
-/docs/sessions/**                      export-ignore
-/docs/materials                        export-ignore
-/docs/materials/**                     export-ignore
-/tools                                 export-ignore
-/tools/**                              export-ignore
+# --- Never distribute: developer tooling ----------------------------------
+/tools              export-ignore
+/node_modules       export-ignore
 
-# ── User documentation (deployed) ────────────────────────────────────────────
-# docs/user-guide.md is intentionally NOT listed here — it is included in
-# exports so that administrators and teachers can read it offline.
+# --- Never distribute: load- and browser-test harnesses -------------------
+# These seed courses/users, enable web services and mint tokens: fine as a
+# developer/CI tool, but they have no place on a production Moodle server.
+/tests/load         export-ignore
+/tests/playwright   export-ignore
+# Only relevant when a repository is updated in place. Moodle's ZIP installation replaces
+# the plugin directory as a whole, so a stale file cannot survive it.
+/db/removed_files.txt export-ignore
 
-# ── Tooling and CI (not deployed) ────────────────────────────────────────────
-/.github                               export-ignore
-/.github/**                            export-ignore
-/vendor                                export-ignore
-/vendor/**                             export-ignore
-/makefile                              export-ignore
+# The Moodle-native tests (tests/*.php, tests/behat/) DO ship: they are useful
+# to maintainers, plugin review and distribution QA.
+/phpstan.neon.dist export-ignore

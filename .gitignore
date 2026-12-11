@@ -1,68 +1,54 @@
-# Patch / merge / backup files
-*.orig
-*.bak
-*.rej
-
-# Windows zone identifier files
+# OS artefacts
+.DS_Store
+Thumbs.db
+desktop.ini
 *Zone.Identifier
 
-# macOS / Finder
-.DS_Store
-.Trashes
-.Spotlight-V100
-.fseventsd
-._*
-__MACOS
-
-# Windows / Explorer
-desktop.ini
-Thumbs.db
-$RECYCLE.BIN
-System Volume Information
-
-# Linux / Unix filesystem extras
-.directory
-.nfs*
-
-# Editor / IDE
+# IDE
 .idea/
-*.iml
 .vscode/
+*.iml
+*.iws
 
-# Vim / editor swap files
+# Node (only if browser/load harnesses are added later)
+node_modules/
+npm-debug.log*
+
+# PHP / Composer
+vendor/
+composer.lock
+
+# moodle-plugin-ci working directories
+ci/
+moodle/
+
+# PHPUnit / coverage
+.phpunit.result.cache
+.phpunit.cache/
+coverage/
+*.clover
+
+# Behat screenshots
+behatfaildumps/
+
+# Temporary / backup files
+*.bak
+*.tmp
 *.swp
-*.swo
 *~
 
-# Logs / temp files
-*.log
-*.tmp
-tmp/
-temp/
-
-# Environment files
+# Local developer overrides
 .env
-.env.*
-!.env.example
+.env.local
 
-# PHP / QA / test caches
-.phpunit.result.cache
-.php-cs-fixer.cache
-.phpstan.cache
-.psalm-cache/
+# Load-test downloads and run artefacts (harness itself is versioned)
+tests/load/apache-jmeter-*/
+tests/load/k6
+tests/load/*.tgz
+tests/load/*.jtl
+tests/load/.load-env
+tests/playwright/test-results/
+tests/playwright/playwright-report/
 
-# Dependencies
-/vendor/
-/node_modules/
-
-# Frontend build artifacts
-/dist/
-/build/
-/coverage/
-
-# Archives / packaged artifacts
-*.zip
-*.tar
-*.gz
-*.tgz
-*.7z
+# Build artefact, added to release ZIPs only.
+RELEASE-MANIFEST.json

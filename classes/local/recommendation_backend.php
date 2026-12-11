@@ -54,6 +54,18 @@ class recommendation_backend {
     /** @var string The service failed for this request. */
     public const STATUS_ERROR = 'error';
 
+    /** @var string[] Reasons a recommendation may give (one language string each). */
+    public const REASONS = ['criterion', 'due_soon', 'next_in_course', 'retry', 'unlocks'];
+
+    /** @var string[] Completion states of a matrix tile. */
+    public const COMPLETION_STATES = ['none', 'incomplete', 'complete', 'complete_pass', 'complete_fail'];
+
+    /** @var string[] Grade states of a matrix tile. */
+    public const GRADE_STATES = ['none', 'pending', 'passed', 'failed', 'graded', 'hidden'];
+
+    /** @var string[] Outcomes of an activity. */
+    public const OUTCOMES = ['succeeded', 'failed_recoverable', 'failed_final', 'pass_unknown', 'open'];
+
     /**
      * Status of the learner service on this site.
      *
@@ -92,15 +104,190 @@ class recommendation_backend {
             return ['status' => self::STATUS_NOT_PERMITTED, 'data' => null];
         }
         try {
-            $data = $this->create_service()->get_overview($courseid, $userid);
+            $data = self::behat_fault($this->create_service()->get_overview($courseid, $userid));
         } catch (\Throwable $e) {
-            debugging('Learn Tip: learner service failed: ' . $e->getMessage(), DEBUG_DEVELOPER);
+            // Class and error code only: the message may carry learner data (Learn Tip #12, AK2).
+            $code = $e instanceof \moodle_exception ? ' (' . $e->errorcode . ')' : '';
+            self::report('Learn Tip: learner service failed: ' . get_class($e) . $code);
             return ['status' => self::STATUS_ERROR, 'data' => null];
         }
-        if (!is_array($data) || (int) ($data['version'] ?? 0) !== self::SUPPORTED_VERSION || !isset($data['activities'])) {
+        if (!is_array($data) || ($data['version'] ?? null) !== self::SUPPORTED_VERSION) {
             return ['status' => self::STATUS_UNSUPPORTED, 'data' => null];
         }
+        $problem = self::validate_overview($data);
+        if ($problem !== null) {
+            // A version 1 answer that breaks the contract is a service fault, not an old plugin.
+            self::report('Learn Tip: learner service returned a malformed answer: ' . $problem);
+            return ['status' => self::STATUS_ERROR, 'data' => null];
+        }
         return ['status' => self::STATUS_AVAILABLE, 'data' => $data];
+    }
+
+    /**
+     * Diagnose a service fault for developers.
+     *
+     * Not reported while a Behat scenario injects a fault: Behat fails every page that shows a
+     * debugging message, and the diagnosis itself is covered by PHPUnit.
+     *
+     * @param string $message Message without learner data.
+     */
+    private static function report(string $message): void {
+        if (defined('BEHAT_SITE_RUNNING') && get_config('block_coursectrllearntip', 'behat_fault')) {
+            return;
+        }
+        debugging($message, DEBUG_DEVELOPER);
+    }
+
+    /**
+     * Fault injection for the Behat smoke test of the fallback (Learn Tip #12, DoD2).
+     *
+     * Only on a Behat test site, where the scenario sets the config value behat_fault;
+     * never on a production site.
+     *
+     * @param mixed $data Answer of the learner service.
+     * @return mixed The answer, or a broken one.
+     */
+    private static function behat_fault($data) {
+        if (!defined('BEHAT_SITE_RUNNING')) {
+            return $data;
+        }
+        $fault = get_config('block_coursectrllearntip', 'behat_fault');
+        if ($fault === 'exception') {
+            throw new \coding_exception('Fault injected by Behat');
+        }
+        if ($fault === 'malformed' && is_array($data)) {
+            unset($data['counts'], $data['tip']);
+            $data['activities'] = [['cmid' => 'x']];
+        }
+        return $data;
+    }
+
+    /**
+     * Check a version 1 overview against the contract, field by field (Learn Tip #12).
+     *
+     * Only an answer that passes completely is shown; the block never renders a partial
+     * or malformed answer as if it were real data.
+     *
+     * @param array $data Overview returned by the learner service.
+     * @return string|null Path and reason of the first violation, or null when valid.
+     */
+    public static function validate_overview(array $data): ?string {
+        foreach (['tip', 'alternative', 'activities', 'counts'] as $key) {
+            if (!array_key_exists($key, $data)) {
+                return $key . ': missing';
+            }
+        }
+        foreach (['tip', 'alternative'] as $key) {
+            if ($data[$key] !== null) {
+                $problem = is_array($data[$key]) ? self::validate_tip($data[$key]) : 'not an object';
+                if ($problem !== null) {
+                    return $key . '.' . $problem;
+                }
+            }
+        }
+        if ($data['tip'] === null && $data['alternative'] !== null) {
+            return 'alternative: present without a tip';
+        }
+        if (!is_array($data['activities']) || !array_is_list($data['activities'])) {
+            return 'activities: not a list';
+        }
+        foreach ($data['activities'] as $index => $activity) {
+            $problem = is_array($activity) ? self::validate_activity($activity) : 'not an object';
+            if ($problem !== null) {
+                return 'activities[' . $index . '].' . $problem;
+            }
+        }
+        $counts = $data['counts'];
+        if (!is_array($counts)) {
+            return 'counts: not an object';
+        }
+        foreach (['total', 'succeeded', 'open', 'locked'] as $key) {
+            if (!is_int($counts[$key] ?? null) || $counts[$key] < 0) {
+                return 'counts.' . $key . ': not a non-negative integer';
+            }
+        }
+        if ($counts['total'] !== count($data['activities'])) {
+            return 'counts.total: does not match the activities';
+        }
+        foreach (['succeeded', 'open', 'locked'] as $key) {
+            if ($counts[$key] > $counts['total']) {
+                return 'counts.' . $key . ': larger than the total';
+            }
+        }
+        return null;
+    }
+
+    /**
+     * Check one recommendation.
+     *
+     * @param array $tip Recommendation.
+     * @return string|null Field and reason of the first violation, or null when valid.
+     */
+    private static function validate_tip(array $tip): ?string {
+        $problem = self::validate_common($tip);
+        if ($problem !== null) {
+            return $problem;
+        }
+        if (!in_array($tip['reason'] ?? null, self::REASONS, true)) {
+            return 'reason: unknown value';
+        }
+        if (!array_key_exists('deadline', $tip) || ($tip['deadline'] !== null && !is_int($tip['deadline']))) {
+            return 'deadline: not an integer or null';
+        }
+        if (!is_int($tip['unlocks'] ?? null) || $tip['unlocks'] < 0) {
+            return 'unlocks: not a non-negative integer';
+        }
+        return null;
+    }
+
+    /**
+     * Check one activity of the matrix.
+     *
+     * @param array $activity Activity.
+     * @return string|null Field and reason of the first violation, or null when valid.
+     */
+    private static function validate_activity(array $activity): ?string {
+        $problem = self::validate_common($activity);
+        if ($problem !== null) {
+            return $problem;
+        }
+        foreach (['available', 'opens_later'] as $key) {
+            if (!is_bool($activity[$key] ?? null)) {
+                return $key . ': not a boolean';
+            }
+        }
+        $enums = ['completion' => self::COMPLETION_STATES, 'grade' => self::GRADE_STATES, 'outcome' => self::OUTCOMES];
+        foreach ($enums as $key => $allowed) {
+            if (!in_array($activity[$key] ?? null, $allowed, true)) {
+                return $key . ': unknown value';
+            }
+        }
+        return null;
+    }
+
+    /**
+     * Check the fields shared by recommendations and activities.
+     *
+     * The URL must point into this site: it is used as a link target in the block.
+     *
+     * @param array $item Recommendation or activity.
+     * @return string|null Field and reason of the first violation, or null when valid.
+     */
+    private static function validate_common(array $item): ?string {
+        if (!is_int($item['cmid'] ?? null) || $item['cmid'] <= 0) {
+            return 'cmid: not a positive integer';
+        }
+        if (!is_string($item['name'] ?? null) || trim($item['name']) === '') {
+            return 'name: not a non-empty string';
+        }
+        $url = $item['url'] ?? null;
+        if (!is_string($url)) {
+            return 'url: not a string';
+        }
+        if ($url !== '' && clean_param($url, PARAM_LOCALURL) !== $url) {
+            return 'url: not a link into this site';
+        }
+        return null;
     }
 
     /**

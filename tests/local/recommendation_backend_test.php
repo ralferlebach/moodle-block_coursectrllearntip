@@ -162,11 +162,185 @@ final class recommendation_backend_test extends \advanced_testcase {
      * @return array
      */
     public static function broken_service_provider(): array {
+        $error = recommendation_backend::STATUS_ERROR;
+        $unsupported = recommendation_backend::STATUS_UNSUPPORTED;
+        $valid = self::valid_overview();
+        $broken = function (callable $change) use ($valid): array {
+            $data = $valid;
+            $change($data);
+            return $data;
+        };
         return [
-            'exception' => [new \moodle_exception('error'), recommendation_backend::STATUS_ERROR],
-            'newer contract' => [['version' => 2, 'activities' => []], recommendation_backend::STATUS_UNSUPPORTED],
-            'no activities' => [['version' => 1], recommendation_backend::STATUS_UNSUPPORTED],
-            'not an array' => ['nonsense', recommendation_backend::STATUS_UNSUPPORTED],
+            'exception' => [new \moodle_exception('error'), $error],
+            'php error' => [new \TypeError('bad'), $error],
+            'newer contract' => [['version' => 2, 'activities' => []], $unsupported],
+            'version as string' => [$broken(function (&$d) {
+                $d['version'] = '1';
+            }), $unsupported],
+            'not an array' => ['nonsense', $unsupported],
+            'no activities' => [['version' => 1], $error],
+            'activities not a list' => [$broken(function (&$d) {
+                $d['activities'] = ['a' => $d['activities'][0]];
+            }), $error],
+            'activity is a string' => [$broken(function (&$d) {
+                $d['activities'][0] = 'x';
+            }), $error],
+            'activity cmid as string' => [$broken(function (&$d) {
+                $d['activities'][0]['cmid'] = '5';
+            }), $error],
+            'activity without name' => [$broken(function (&$d) {
+                unset($d['activities'][0]['name']);
+            }), $error],
+            'activity available as int' => [$broken(function (&$d) {
+                $d['activities'][0]['available'] = 1;
+            }), $error],
+            'activity unknown completion' => [$broken(function (&$d) {
+                $d['activities'][0]['completion'] = 'done';
+            }), $error],
+            'activity unknown grade' => [$broken(function (&$d) {
+                $d['activities'][0]['grade'] = 'A+';
+            }), $error],
+            'activity unknown outcome' => [$broken(function (&$d) {
+                $d['activities'][0]['outcome'] = 'won';
+            }), $error],
+            'activity script url' => [$broken(function (&$d) {
+                $d['activities'][0]['url'] = 'javascript:alert(1)';
+            }), $error],
+            'activity foreign url' => [$broken(function (&$d) {
+                $d['activities'][0]['url'] = 'https://evil.example.com/mod/page/view.php?id=5';
+            }), $error],
+            'tip unknown reason' => [$broken(function (&$d) {
+                $d['tip']['reason'] = 'because';
+            }), $error],
+            'tip deadline as string' => [$broken(function (&$d) {
+                $d['tip']['deadline'] = 'tomorrow';
+            }), $error],
+            'tip negative unlocks' => [$broken(function (&$d) {
+                $d['tip']['unlocks'] = -1;
+            }), $error],
+            'tip not an object' => [$broken(function (&$d) {
+                $d['tip'] = 'x';
+            }), $error],
+            'alternative without tip' => [$broken(function (&$d) {
+                $d['alternative'] = $d['tip'];
+                $d['tip'] = null;
+            }), $error],
+            'tip missing' => [$broken(function (&$d) {
+                unset($d['tip']);
+            }), $error],
+            'counts missing' => [$broken(function (&$d) {
+                unset($d['counts']);
+            }), $error],
+            'counts total as string' => [$broken(function (&$d) {
+                $d['counts']['total'] = '1';
+            }), $error],
+            'counts total mismatch' => [$broken(function (&$d) {
+                $d['counts']['total'] = 2;
+            }), $error],
+            'counts succeeded above total' => [$broken(function (&$d) {
+                $d['counts']['succeeded'] = 2;
+            }), $error],
         ];
+    }
+
+    /**
+     * A complete, valid version 1 overview with one activity and one tip.
+     *
+     * @return array
+     */
+    private static function valid_overview(): array {
+        return [
+            'version' => 1,
+            'courseid' => 2,
+            'timegenerated' => 1700000000,
+            'tip' => ['cmid' => 5, 'name' => 'Intro', 'url' => '', 'reason' => 'due_soon',
+                'deadline' => 1700086400, 'unlocks' => 0],
+            'alternative' => null,
+            'activities' => [[
+                'cmid' => 5, 'name' => 'Intro', 'modname' => 'page', 'url' => '', 'sectionnum' => 0,
+                'available' => true, 'opens_later' => false, 'completion' => 'incomplete',
+                'grade' => 'none', 'outcome' => 'open', 'deadline' => 1700086400,
+            ]],
+            'counts' => ['total' => 1, 'succeeded' => 0, 'open' => 1, 'locked' => 0],
+        ];
+    }
+
+    /**
+     * The validator accepts a complete answer, site links and empty links.
+     */
+    public function test_validate_accepts_valid_overview(): void {
+        global $CFG;
+        $data = self::valid_overview();
+        $this->assertNull(recommendation_backend::validate_overview($data));
+
+        $data['activities'][0]['url'] = $CFG->wwwroot . '/mod/page/view.php?id=5';
+        $data['tip']['url'] = $CFG->wwwroot . '/mod/page/view.php?id=5';
+        $data['alternative'] = $data['tip'];
+        $data['alternative']['reason'] = 'unlocks';
+        $data['alternative']['deadline'] = null;
+        $data['alternative']['unlocks'] = 3;
+        $this->assertNull(recommendation_backend::validate_overview($data));
+
+        $data['tip'] = null;
+        $data['alternative'] = null;
+        $data['activities'] = [];
+        $data['counts'] = ['total' => 0, 'succeeded' => 0, 'open' => 0, 'locked' => 0];
+        $this->assertNull(recommendation_backend::validate_overview($data));
+    }
+
+    /**
+     * The real learner service of local_coursectrl satisfies the strict contract.
+     */
+    public function test_real_service_answer_is_valid(): void {
+        $this->resetAfterTest();
+        $gen = $this->getDataGenerator();
+        $course = $gen->create_course(['enablecompletion' => 1]);
+        $student = $gen->create_and_enrol($course, 'student');
+        $gen->create_module('page', ['course' => $course->id, 'completion' => COMPLETION_TRACKING_MANUAL]);
+        $gen->create_module('assign', ['course' => $course->id, 'duedate' => time() + DAYSECS]);
+        $gen->create_module('label', ['course' => $course->id]);
+
+        $class = recommendation_backend::SERVICE_CLASS;
+        $data = (new $class())->get_overview((int) $course->id, (int) $student->id);
+        $this->assertNull(recommendation_backend::validate_overview($data));
+    }
+
+    /**
+     * Error logs carry the error class and code, never the message with learner data (AK2).
+     */
+    public function test_error_log_has_no_raw_data(): void {
+        $this->resetAfterTest();
+        $course = $this->getDataGenerator()->create_course();
+        $student = $this->getDataGenerator()->create_and_enrol($course, 'student');
+        $backend = new class extends recommendation_backend {
+            /**
+             * Service that fails with personal data in the message.
+             *
+             * @return object
+             */
+            protected function create_service(): object {
+                return new class {
+                    /**
+                     * Fail.
+                     *
+                     * @param int $courseid Course.
+                     * @param int $userid User.
+                     * @return array Never returns.
+                     */
+                    public function get_overview(int $courseid, int $userid): array {
+                        throw new \moodle_exception('generalexceptionmessage', 'error', '', 'grade 42 of jane.doe@example.com');
+                    }
+                };
+            }
+        };
+
+        $result = $backend->fetch((int) $course->id, (int) $student->id);
+
+        $this->assertSame(recommendation_backend::STATUS_ERROR, $result['status']);
+        $messages = $this->getDebuggingMessages();
+        $this->resetDebugging();
+        $this->assertCount(1, $messages);
+        $this->assertStringContainsString('generalexceptionmessage', $messages[0]->message);
+        $this->assertStringNotContainsString('jane.doe', $messages[0]->message);
     }
 }

@@ -34,7 +34,8 @@ Feature: Learn Tip block shows the next learning step and the activity matrix
       | blockname          | contextlevel | reference | pagetypepattern | defaultregion |
       | coursectrllearntip | Course       | C1        | course-view-*   | side-pre      |
     When I am on the "Course 1" "course" page logged in as "student1"
-    Then I should see "Your next step"
+    Then "[data-region='block_coursectrllearntip-content'][data-status='available']" "css_element" should exist
+    And I should see "Your next step"
     And I should see "First page" in the "[data-region='block_coursectrllearntip-tip']" "css_element"
     And I should see "0 of 2 completed successfully, 2 open now"
     And "[data-region='block_coursectrllearntip-tile']" "css_element" should exist
@@ -63,3 +64,23 @@ Feature: Learn Tip block shows the next learning step and the activity matrix
     Given I log in as "admin"
     When I navigate to "Plugins > Plugins overview" in site administration
     Then I should see "Learn Tip"
+
+  Scenario Outline: A broken learner service answer keeps the course page and shows the fallback
+    Given the following "blocks" exist:
+      | blockname          | contextlevel | reference | pagetypepattern | defaultregion |
+      | coursectrllearntip | Course       | C1        | course-view-*   | side-pre      |
+    And the following config values are set as admin:
+      | name        | value   | plugin                   |
+      | behat_fault | <fault> | block_coursectrllearntip |
+    When I am on the "Course 1" "course" page logged in as "student1"
+    Then I should see "Course 1" in the "h1" "css_element"
+    And I should see "First page" in the "region-main" "region"
+    And "[data-region='block_coursectrllearntip-content'][data-status='error']" "css_element" should exist
+    And I should see "Learn Tip is temporarily unavailable."
+    And "[data-rel='fatalerror']" "css_element" should not exist
+    And I should not see "Your next step"
+
+    Examples:
+      | fault     |
+      | malformed |
+      | exception |
