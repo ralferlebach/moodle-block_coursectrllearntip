@@ -37,7 +37,7 @@ class recommendation_backend {
     public const SERVICE_CLASS = '\\local_coursectrl\\local\\learner\\learner_service';
 
     /** @var int Contract version Learn Tip understands. */
-    public const SUPPORTED_VERSION = 1;
+    public const SUPPORTED_VERSION = 2;
 
     /** @var string The service is registered. */
     public const STATUS_AVAILABLE = 'available';
@@ -55,10 +55,22 @@ class recommendation_backend {
     public const STATUS_ERROR = 'error';
 
     /** @var string[] Reasons a recommendation may give (one language string each). */
-    public const REASONS = ['criterion', 'due_soon', 'next_in_course', 'retry', 'unlocks'];
+    public const REASONS = ['criterion', 'due_soon', 'goal', 'learning_need', 'milestone', 'next_in_course', 'retry',
+        'short_step', 'unlocks'];
+
+    /** @var array[] Values of the learner status (#61) the block relies on. */
+    public const STATUS_VALUES = [
+        'currently_actionable' => ['yes', 'no', 'unknown'],
+        'access_state' => ['always_open', 'conditional_open_now', 'locked', 'expired', 'unknown'],
+        'grade_state' => ['not_graded', 'pending', 'received_passed', 'received_failed', 'received_unknown_pass_status',
+            'hidden_or_unavailable'],
+        'fulfilled' => ['yes', 'no', 'partial', 'unknown', 'not_applicable'],
+        'recovery_state' => ['not_needed', 'can_improve_now', 'can_improve_later', 'teacher_dependent',
+            'cannot_improve_final', 'unknown'],
+    ];
 
     /** @var string[] Completion states of a matrix tile. */
-    public const COMPLETION_STATES = ['none', 'incomplete', 'complete', 'complete_pass', 'complete_fail'];
+    public const COMPLETION_STATES = ['none', 'incomplete', 'complete', 'complete_pass', 'complete_fail', 'unknown'];
 
     /** @var string[] Grade states of a matrix tile. */
     public const GRADE_STATES = ['none', 'pending', 'passed', 'failed', 'graded', 'hidden'];
@@ -116,7 +128,7 @@ class recommendation_backend {
         }
         $problem = self::validate_overview($data);
         if ($problem !== null) {
-            // A version 1 answer that breaks the contract is a service fault, not an old plugin.
+            // An answer of the right version that breaks the contract is a service fault, not an old plugin.
             self::report('Learn Tip: learner service returned a malformed answer: ' . $problem);
             return ['status' => self::STATUS_ERROR, 'data' => null];
         }
@@ -163,7 +175,7 @@ class recommendation_backend {
     }
 
     /**
-     * Check a version 1 overview against the contract, field by field (Learn Tip #12).
+     * Check an overview against the contract, field by field (Learn Tip #12).
      *
      * Only an answer that passes completely is shown; the block never renders a partial
      * or malformed answer as if it were real data.
@@ -172,7 +184,7 @@ class recommendation_backend {
      * @return string|null Path and reason of the first violation, or null when valid.
      */
     public static function validate_overview(array $data): ?string {
-        foreach (['tip', 'alternative', 'activities', 'counts'] as $key) {
+        foreach (['tip', 'alternative', 'activities', 'counts', 'progress', 'recent', 'goals', 'leads', 'choices'] as $key) {
             if (!array_key_exists($key, $data)) {
                 return $key . ': missing';
             }
@@ -214,6 +226,27 @@ class recommendation_backend {
                 return 'counts.' . $key . ': larger than the total';
             }
         }
+        foreach (['total', 'done', 'unknown'] as $key) {
+            if (!is_int($data['progress'][$key] ?? null) || $data['progress'][$key] < 0) {
+                return 'progress.' . $key . ': not a non-negative integer';
+            }
+        }
+        if ($data['recent'] !== null && !is_string($data['recent']['name'] ?? null)) {
+            return 'recent.name: not a string';
+        }
+        foreach (is_array($data['goals']) ? $data['goals'] : [null] as $goal) {
+            if (!is_int($goal['id'] ?? null) || !is_string($goal['name'] ?? null) || !is_bool($goal['chosen'] ?? null)) {
+                return 'goals: malformed entry';
+            }
+        }
+        foreach (is_array($data['leads']) ? $data['leads'] : [null] as $lead) {
+            if (!is_int($lead) || $lead <= 0) {
+                return 'leads: not a positive integer';
+            }
+        }
+        if (!is_bool($data['choices']['short'] ?? null) || !is_int($data['choices']['aside'] ?? null)) {
+            return 'choices: malformed';
+        }
         return null;
     }
 
@@ -228,8 +261,22 @@ class recommendation_backend {
         if ($problem !== null) {
             return $problem;
         }
-        if (!in_array($tip['reason'] ?? null, self::REASONS, true)) {
-            return 'reason: unknown value';
+        $reasons = $tip['reasons'] ?? null;
+        if (!is_array($reasons) || !$reasons || count($reasons) > 2) {
+            return 'reasons: not one or two';
+        }
+        foreach ($reasons as $reason) {
+            if (!in_array($reason['code'] ?? null, self::REASONS, true)) {
+                return 'reasons.code: unknown value';
+            }
+            if (!is_int($reason['value'] ?? null) || !is_string($reason['label'] ?? null)) {
+                return 'reasons: malformed entry';
+            }
+        }
+        foreach (['minutes', 'plan', 'reminder', 'ranking', 'certain', 'aside', 'modname'] as $key) {
+            if (!array_key_exists($key, $tip)) {
+                return $key . ': missing';
+            }
         }
         if (!array_key_exists('deadline', $tip) || ($tip['deadline'] !== null && !is_int($tip['deadline']))) {
             return 'deadline: not an integer or null';
@@ -262,6 +309,28 @@ class recommendation_backend {
                 return $key . ': unknown value';
             }
         }
+        foreach (['still_reachable', 'still_open'] as $key) {
+            if (!is_bool($activity[$key] ?? null)) {
+                return $key . ': not a boolean';
+            }
+        }
+        if (!is_string($activity['sectionname'] ?? null) || !is_int($activity['sectionnum'] ?? null)) {
+            return 'section: malformed';
+        }
+        $status = $activity['status'] ?? null;
+        foreach (self::STATUS_VALUES as $key => $allowed) {
+            if (!in_array($status[$key] ?? null, $allowed, true)) {
+                return 'status.' . $key . ': unknown value';
+            }
+        }
+        foreach (['completion_configured', 'grade_configured', 'completion_disclosed'] as $key) {
+            if (!is_bool($status[$key] ?? null)) {
+                return 'status.' . $key . ': not a boolean';
+            }
+        }
+        if (!is_array($status['blocking_reasons'] ?? null) || !is_int($status['unlock_impact_count'] ?? null)) {
+            return 'status: malformed';
+        }
         return null;
     }
 
@@ -286,6 +355,10 @@ class recommendation_backend {
         }
         if ($url !== '' && clean_param($url, PARAM_LOCALURL) !== $url) {
             return 'url: not a link into this site';
+        }
+        $position = $item['positionurl'] ?? null;
+        if (!is_string($position) || ($position !== '' && clean_param($position, PARAM_LOCALURL) !== $position)) {
+            return 'positionurl: not a link into this site';
         }
         return null;
     }

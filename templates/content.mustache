@@ -1,62 +1,164 @@
 {{!
     @template block_coursectrllearntip/content
 
-    Learn Tip block content: the next step, an alternative and the status matrix of the
-    learner's own activities (outline = completion, fill = grade), or an honest fallback.
-
-    Context variables required for this template:
-    * status - available | missing | unsupported | not_permitted | error
-    * available - bool
-    * message, detail - fallback texts (when not available)
-    * hastip, tip {cmid, name, url, reasontext}
-    * hasalternative, alternative {cmid, name, url, reasontext}
-    * notip - text when nothing can be recommended
-    * hastiles, tiles [{cmid, name, url, linked, completion, grade, locked, label}]
-    * summary - counts line
-    * showhub, huburl
+    Next step with reasons and small choices, and the activity matrix. Everything works without
+    JavaScript; amd/src/block.js adds filters, the detail panel and refreshing.
 
     Example context (json):
-    {"status": "available", "available": true, "hastip": true,
-     "tip": {"cmid": 5, "name": "Intro", "url": "#", "reasontext": "Opens up 2 further activities."},
-     "hasalternative": false, "notip": "", "hastiles": true,
-     "tiles": [{"cmid": 5, "name": "Intro", "url": "#", "linked": true, "completion": "incomplete", "grade": "none",
-       "locked": false, "label": "Intro: not completed, not graded"}],
-     "summary": "0 of 1 completed successfully, 1 open now", "showhub": false, "huburl": "#"}
+    {"status": "available", "available": true, "contextid": 1, "courseid": 2, "actionurl": "#", "settingsurl": "/local/coursectrl/mylearning.php?courseid=2",
+     "sesskey": "x", "recent": "Done: Intro", "hastip": true,
+     "tip": {"cmid": 5, "name": "Quiz 1", "url": "#", "positionurl": "#", "action": "Work on the quiz",
+       "reasons": [{"code": "criterion", "text": "Counts for course completion."}], "haswhy": true,
+       "why": [{"text": "counts for course completion"}], "deadline": "Due on Friday", "minutes": "At most 10 minutes",
+       "uncertain": false, "aside": false, "plan": "", "reminder": "", "canremind": true,
+       "leads": [{"hours": 24, "label": "1 day before"}]},
+     "hasalternative": false, "notip": "", "short": false, "hasaside": false, "hasgoals": false,
+     "progress": "1 of 3 activities for course completion done", "xp": "",
+     "hastiles": true, "summary": "0 of 1 completed successfully, 1 open now",
+     "filters": [{"key": "all", "active": true, "count": 1, "label": "All"}],
+     "sections": [{"name": "Topic 1", "tiles": [{"cmid": 5, "url": "#", "label": "Quiz 1: open", "outline": true, "fill": true,
+       "access": "open", "mark": "done", "symbol": "✓", "reachable": true, "open": true, "details": "{}"}]}],
+     "legend": [{"outline": true, "fill": false, "access": "open", "mark": "", "symbol": "", "text": "Completion is tracked"}],
+     "preview": false, "showhub": false, "huburl": "#"}
 }}
-<div class="block_coursectrllearntip-content" data-region="block_coursectrllearntip-content" data-status="{{status}}">
+<div class="block_coursectrllearntip-content" data-region="block_coursectrllearntip-content" data-status="{{status}}" data-contextid="{{contextid}}">
     {{^available}}
     <p class="mb-1" role="status">{{message}}</p>
     <p class="small text-muted mb-2">{{detail}}</p>
+    {{#retryurl}}<p class="mb-2"><a class="btn btn-sm btn-secondary" href="{{retryurl}}" data-action="block_coursectrllearntip-retry">{{#str}} retry, block_coursectrllearntip {{/str}}</a></p>{{/retryurl}}
     {{/available}}
     {{#available}}
+    {{#preview}}<p class="small text-muted mb-2" data-region="block_coursectrllearntip-preview">{{#str}} preview, block_coursectrllearntip {{/str}}</p>{{/preview}}
+    {{#recent}}<p class="small mb-2" role="status" data-region="block_coursectrllearntip-recent">{{recent}}</p>{{/recent}}
     <section class="mb-3" data-region="block_coursectrllearntip-tip" aria-labelledby="lt-tip-{{uniqid}}">
         <h3 class="h6 mb-1" id="lt-tip-{{uniqid}}">{{#str}} tip_heading, block_coursectrllearntip {{/str}}</h3>
         {{#hastip}}{{#tip}}
-        <p class="mb-1"><a class="fw-semibold" href="{{url}}" data-region="block_coursectrllearntip-tiplink" data-cmid="{{cmid}}">{{name}}</a></p>
-        <p class="small mb-2" data-region="block_coursectrllearntip-reason">{{reasontext}}</p>
+        <p class="mb-1">{{action}}: <a class="fw-semibold font-weight-bold" href="{{url}}" data-region="block_coursectrllearntip-tiplink" data-cmid="{{cmid}}">{{name}}</a></p>
+        <ul class="small list-unstyled mb-1" data-region="block_coursectrllearntip-reason">
+            {{#reasons}}<li data-reason="{{code}}">{{text}}</li>{{/reasons}}
+            {{#deadline}}<li>{{deadline}}</li>{{/deadline}}
+            {{#plan}}<li data-region="block_coursectrllearntip-plan">{{plan}}</li>{{/plan}}
+            {{#minutes}}<li>{{minutes}}</li>{{/minutes}}
+            {{#uncertain}}<li>{{#str}} uncertain, block_coursectrllearntip {{/str}}</li>{{/uncertain}}
+            {{#aside}}<li>{{#str}} is_aside, block_coursectrllearntip {{/str}}</li>{{/aside}}
+            {{#reminder}}<li data-region="block_coursectrllearntip-reminder">{{reminder}}</li>{{/reminder}}
+        </ul>
+        {{#haswhy}}
+        <details class="small mb-1" data-region="block_coursectrllearntip-why">
+            <summary>{{#str}} why, block_coursectrllearntip {{/str}}</summary>
+            <p class="mb-1">{{#str}} why_desc, block_coursectrllearntip {{/str}}</p>
+            <ol class="mb-1">{{#why}}<li>{{text}}</li>{{/why}}</ol>
+        </details>
+        {{/haswhy}}
+        {{#canremind}}
+        <details class="small mb-1" data-region="block_coursectrllearntip-remind">
+            <summary>{{#str}} remind, block_coursectrllearntip {{/str}}</summary>
+            <form method="post" action="{{actionurl}}">
+                <input type="hidden" name="courseid" value="{{courseid}}">
+                <input type="hidden" name="sesskey" value="{{sesskey}}">
+                <input type="hidden" name="returnto" value="course">
+                <input type="hidden" name="action" value="remind">
+                <input type="hidden" name="cmid" value="{{cmid}}">
+                {{#leads}}<button class="btn btn-sm btn-outline-secondary mb-1" name="hours" value="{{hours}}">{{label}}</button> {{/leads}}
+            </form>
+            <a href="{{settingsurl}}#cc-learner-reminders">{{#str}} remind_more, block_coursectrllearntip {{/str}}</a>
+        </details>
+        {{/canremind}}
+        {{^aside}}
+        <form method="post" action="{{actionurl}}" class="mb-1">
+            <input type="hidden" name="courseid" value="{{courseid}}">
+            <input type="hidden" name="sesskey" value="{{sesskey}}">
+            <input type="hidden" name="returnto" value="course">
+            <input type="hidden" name="action" value="aside">
+            <input type="hidden" name="cmid" value="{{cmid}}">
+            <button class="btn btn-sm btn-link p-0" data-region="block_coursectrllearntip-aside">{{#str}} aside, block_coursectrllearntip {{/str}}</button>
+        </form>
+        {{/aside}}
         {{/tip}}{{/hastip}}
-        {{^hastip}}<p class="small mb-2" role="status">{{notip}}</p>{{/hastip}}
+        {{^hastip}}<p class="small mb-2" role="status" data-region="block_coursectrllearntip-notip">{{notip}}</p>{{/hastip}}
         {{#hasalternative}}{{#alternative}}
-        <p class="small mb-0" data-region="block_coursectrllearntip-alternative">
+        <p class="small mb-1" data-region="block_coursectrllearntip-alternative">
             {{#str}} alternative, block_coursectrllearntip {{/str}}
-            <a href="{{url}}" data-cmid="{{cmid}}">{{name}}</a> – {{reasontext}}
+            <a href="{{url}}" data-cmid="{{cmid}}">{{name}}</a>{{#reasons.0}} – {{text}}{{/reasons.0}}
         </p>
         {{/alternative}}{{/hasalternative}}
+        {{#progress}}<p class="small mb-1" data-region="block_coursectrllearntip-progress">{{progress}}</p>{{/progress}}
+        {{#xp}}<p class="small mb-1" data-region="block_coursectrllearntip-xp">{{xp}}</p>{{/xp}}
+        <details class="small mb-1" data-region="block_coursectrllearntip-choices">
+            <summary>{{#str}} choices, block_coursectrllearntip {{/str}}</summary>
+            <form method="post" action="{{actionurl}}" class="mb-1">
+                <input type="hidden" name="courseid" value="{{courseid}}">
+                <input type="hidden" name="sesskey" value="{{sesskey}}">
+                <input type="hidden" name="returnto" value="course">
+                <input type="hidden" name="action" value="short">
+                {{^short}}<button class="btn btn-sm btn-outline-secondary" name="value" value="1">{{#str}} short_on, block_coursectrllearntip {{/str}}</button>{{/short}}
+                {{#short}}<button class="btn btn-sm btn-outline-secondary" name="value" value="0">{{#str}} short_off, block_coursectrllearntip {{/str}}</button>{{/short}}
+            </form>
+            <form method="post" action="{{actionurl}}" class="mb-1">
+                <input type="hidden" name="courseid" value="{{courseid}}">
+                <input type="hidden" name="sesskey" value="{{sesskey}}">
+                <input type="hidden" name="returnto" value="course">
+                <button class="btn btn-sm btn-outline-secondary" name="action" value="notoday">{{#str}} notoday, block_coursectrllearntip {{/str}}</button>
+            </form>
+            {{#hasaside}}
+            <form method="post" action="{{actionurl}}" class="mb-1">
+                <input type="hidden" name="courseid" value="{{courseid}}">
+                <input type="hidden" name="sesskey" value="{{sesskey}}">
+                <input type="hidden" name="returnto" value="course">
+                {{asidetext}}
+                <button class="btn btn-sm btn-outline-secondary" name="action" value="clearaside">{{#str}} aside_clear, block_coursectrllearntip {{/str}}</button>
+            </form>
+            {{/hasaside}}
+            {{#hasgoals}}
+            <form method="post" action="{{actionurl}}" class="mb-1">
+                <input type="hidden" name="courseid" value="{{courseid}}">
+                <input type="hidden" name="sesskey" value="{{sesskey}}">
+                <input type="hidden" name="returnto" value="course">
+                <input type="hidden" name="action" value="goal">
+                <label for="lt-goal-{{uniqid}}">{{#str}} goal, block_coursectrllearntip {{/str}}</label>
+                <select class="form-select custom-select form-select-sm mb-1" id="lt-goal-{{uniqid}}" name="value">
+                    <option value="0">{{#str}} goal_none, block_coursectrllearntip {{/str}}</option>
+                    {{#goals}}<option value="{{id}}"{{#chosen}} selected{{/chosen}}>{{name}}</option>{{/goals}}
+                </select>
+                <button class="btn btn-sm btn-outline-secondary">{{#str}} goal_save, block_coursectrllearntip {{/str}}</button>
+            </form>
+            {{/hasgoals}}
+            <a href="{{settingsurl}}" data-region="block_coursectrllearntip-settings">{{#str}} settings, block_coursectrllearntip {{/str}}</a>
+        </details>
     </section>
     {{#hastiles}}
     <section data-region="block_coursectrllearntip-matrix" aria-labelledby="lt-matrix-{{uniqid}}">
         <h3 class="h6 mb-1" id="lt-matrix-{{uniqid}}">{{#str}} matrix_heading, block_coursectrllearntip {{/str}}</h3>
         <p class="small mb-1" data-region="block_coursectrllearntip-summary">{{summary}}</p>
-        <ul class="block_coursectrllearntip-matrix list-unstyled d-flex flex-wrap mb-1">
-            {{#tiles}}
-            <li class="block_coursectrllearntip-tile lt-c-{{completion}} lt-g-{{grade}}{{#locked}} lt-locked{{/locked}}"
-                data-region="block_coursectrllearntip-tile" data-cmid="{{cmid}}">
-                {{#linked}}<a href="{{url}}" title="{{label}}" aria-label="{{label}}"></a>{{/linked}}
-                {{^linked}}<span title="{{label}}" role="img" aria-label="{{label}}"></span>{{/linked}}
-            </li>
-            {{/tiles}}
-        </ul>
-        <p class="small text-muted mb-2">{{#str}} matrix_legend, block_coursectrllearntip {{/str}}</p>
+        <div class="mb-1" role="group" aria-label="{{#str}} filter, block_coursectrllearntip {{/str}}" data-region="block_coursectrllearntip-filters" hidden>
+            {{#filters}}
+            <button type="button" class="block_coursectrllearntip-filter btn btn-sm btn-outline-secondary mb-1" data-filter="{{key}}" aria-pressed="{{#active}}true{{/active}}{{^active}}false{{/active}}">{{label}} ({{count}})</button>
+            {{/filters}}
+        </div>
+        <div data-region="block_coursectrllearntip-tiles">
+            {{#sections}}
+            <div class="block_coursectrllearntip-section mb-1" data-region="block_coursectrllearntip-section">
+                <span class="small text-muted d-block">{{name}}</span>
+                <ul class="block_coursectrllearntip-matrix list-unstyled d-flex flex-wrap mb-0" aria-label="{{name}}">
+                    {{#tiles}}
+                    <li data-region="block_coursectrllearntip-tile" data-cmid="{{cmid}}"{{#reachable}} data-reachable="1"{{/reachable}}{{#open}} data-open="1"{{/open}}>
+                        <a href="{{url}}" class="block_coursectrllearntip-tile lt-a-{{access}}{{#outline}} lt-outline{{/outline}}{{#fill}} lt-fill{{/fill}}{{#mark}} lt-m-{{mark}}{{/mark}}" title="{{label}}" aria-label="{{label}}" data-details="{{details}}"><span aria-hidden="true">{{symbol}}</span></a>
+                    </li>
+                    {{/tiles}}
+                </ul>
+            </div>
+            {{/sections}}
+        </div>
+        <p class="small mb-1" data-region="block_coursectrllearntip-nomatch" role="status" hidden>{{#str}} filter_nomatch, block_coursectrllearntip {{/str}}</p>
+        <div class="border rounded p-2 mb-2 small" data-region="block_coursectrllearntip-details" id="lt-details-{{uniqid}}" role="region" aria-live="polite" aria-label="{{#str}} details, block_coursectrllearntip {{/str}}" hidden></div>
+        <details class="small mb-2" data-region="block_coursectrllearntip-legend">
+            <summary>{{#str}} legend, block_coursectrllearntip {{/str}}</summary>
+            <ul class="list-unstyled mb-1">
+                {{#legend}}
+                <li class="d-flex align-items-center mb-1"><span class="block_coursectrllearntip-tile me-2 mr-2 lt-a-{{access}}{{#outline}} lt-outline{{/outline}}{{#fill}} lt-fill{{/fill}}{{#mark}} lt-m-{{mark}}{{/mark}}" aria-hidden="true"><span>{{symbol}}</span></span> {{text}}</li>
+                {{/legend}}
+            </ul>
+        </details>
     </section>
     {{/hastiles}}
     {{/available}}

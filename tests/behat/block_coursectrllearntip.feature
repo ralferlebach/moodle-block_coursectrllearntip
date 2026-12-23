@@ -48,9 +48,40 @@ Feature: Learn Tip block shows the next learning step and the activity matrix
       | coursectrllearntip | Course       | C1        | course-view-*   | side-pre      |
     And I am on the "Course 1" "course" page logged in as "student1"
     When I toggle the manual completion state of "First page"
-    And I reload the page
     Then I should see "Second page" in the "[data-region='block_coursectrllearntip-tip']" "css_element"
+    And I should see "Done: First page"
     And I should see "1 of 2 completed successfully, 1 open now"
+    And I reload the page
+    And I should see "Second page" in the "[data-region='block_coursectrllearntip-tip']" "css_element"
+
+  Scenario: A learner puts the suggestion aside for today and takes it back without JavaScript
+    Given the following "blocks" exist:
+      | blockname          | contextlevel | reference | pagetypepattern | defaultregion |
+      | coursectrllearntip | Course       | C1        | course-view-*   | side-pre      |
+    And I am on the "Course 1" "course" page logged in as "student1"
+    When I press "Not today"
+    Then I should see "Put aside for today."
+    And I should see "Second page" in the "[data-region='block_coursectrllearntip-tiplink']" "css_element"
+    And I should see "Put aside today: 1"
+    And I press "Suggest again"
+    And I should see "First page" in the "[data-region='block_coursectrllearntip-tiplink']" "css_element"
+
+  Scenario: A learner sets a reminder at the tip and removes it on the settings page
+    Given the following "activities" exist:
+      | activity | name  | course | idnumber | completion | duedate      | assignsubmission_onlinetext_enabled |
+      | assign   | Essay | C1     | A1       | 1          | ##+6 days##  | 1                                   |
+    And the following "blocks" exist:
+      | blockname          | contextlevel | reference | pagetypepattern | defaultregion |
+      | coursectrllearntip | Course       | C1        | course-view-*   | side-pre      |
+    And I am on the "Course 1" "course" page logged in as "student1"
+    And I should see "Essay" in the "[data-region='block_coursectrllearntip-tiplink']" "css_element"
+    When I press "1 day before"
+    Then I should see "The reminder is set."
+    And I should see "Reminder planned"
+    And I follow "My study times and reminders"
+    And I should see "Essay" in the "[data-region='local_coursectrl-reminders']" "css_element"
+    And I press "Remove the reminder for “Essay”"
+    And I should see "You have not set a reminder yet."
 
   Scenario: Teachers find the link to Course Control Hub in the block
     Given the following "blocks" exist:

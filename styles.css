@@ -1,59 +1,131 @@
-/* Learn Tip status matrix: the outline shows completion, the fill shows the grade. */
+/* Learn Tip matrix. Outline: completion is tracked. Fill: the activity is graded. Colour: access. */
 .block_coursectrllearntip-matrix {
     gap: 4px;
 }
-.block_coursectrllearntip-tile > a,
-.block_coursectrllearntip-tile > span {
-    display: block;
-    width: 24px;
-    height: 24px;
+.block_coursectrllearntip-tile {
+    --lt-access: #e0e3e4;
+    --lt-on-access: #1d2125;
+    position: relative;
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    width: 28px;
+    height: 28px;
+    overflow: hidden;
+    border: 1px solid #ced4da;
     border-radius: 4px;
-    border: 3px solid #6a737b;
     background-color: #fff;
+    color: #1d2125;
+    font-size: 1.15rem;
+    font-weight: 700;
+    line-height: 1;
+    text-decoration: none;
 }
-.block_coursectrllearntip-tile > a:focus-visible {
+.block_coursectrllearntip-tile:hover {
+    color: inherit;
+    text-decoration: none;
+    box-shadow: 0 0 0 2px #0f6cbf;
+}
+.block_coursectrllearntip-tile:focus-visible,
+.block_coursectrllearntip-tile[aria-expanded="true"] {
     outline: 3px solid #0f6cbf;
     outline-offset: 2px;
 }
-/* Outline: completion. */
-.block_coursectrllearntip-tile.lt-c-none > * {
-    border-style: dotted;
+.block_coursectrllearntip-tile.lt-a-open {
+    --lt-access: #b9e8c4;
 }
-.block_coursectrllearntip-tile.lt-c-complete > *,
-.block_coursectrllearntip-tile.lt-c-complete_pass > * {
-    border-color: #357a32;
+.block_coursectrllearntip-tile.lt-a-conditional {
+    --lt-access: #378e30;
+    --lt-on-access: #fff;
 }
-.block_coursectrllearntip-tile.lt-c-complete_fail > * {
-    border-color: #ca3120;
+.block_coursectrllearntip-tile.lt-a-expired {
+    --lt-access: #626971;
+    --lt-on-access: #fff;
 }
-/* Fill: grade. */
-.block_coursectrllearntip-tile.lt-g-passed > * {
-    background-color: #357a32;
+.block_coursectrllearntip-tile.lt-outline {
+    border: 3px solid #1d2125;
 }
-.block_coursectrllearntip-tile.lt-g-failed > * {
-    background-color: #ca3120;
+.block_coursectrllearntip-tile.lt-fill,
+.block_coursectrllearntip-tile.lt-fill:hover {
+    background-color: var(--lt-access);
+    color: var(--lt-on-access);
 }
-.block_coursectrllearntip-tile.lt-g-graded > * {
-    background-color: #0f6cbf;
+.block_coursectrllearntip-filter[aria-pressed="true"],
+.block_coursectrllearntip-filter[aria-pressed="true"]:hover {
+    border-color: #1d2125;
+    background-color: #1d2125;
+    color: #fff;
 }
-.block_coursectrllearntip-tile.lt-g-pending > * {
-    background-image:
-        linear-gradient(
-            135deg,
-            #dee2e6 25%,
-            transparent 25%,
-            transparent 50%,
-            #dee2e6 50%,
-            #dee2e6 75%,
-            transparent 75%
-        );
-    background-size: 8px 8px;
+/* An unfilled tile shows its access as a stripe, so that a fill always means "graded". */
+.block_coursectrllearntip-tile:not(.lt-fill)::after {
+    position: absolute;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    height: 5px;
+    border-top: 1px solid #6a737b;
+    background-color: var(--lt-access);
+    content: "";
 }
-.block_coursectrllearntip-tile.lt-g-hidden > * {
-    background-color: #dee2e6;
-}
-/* Locked now. */
-.block_coursectrllearntip-tile.lt-locked > * {
+/* Not known whether it opens: a dashed border besides the question in the text. */
+.block_coursectrllearntip-tile.lt-a-unknown {
     border-style: dashed;
+}
+.block_coursectrllearntip-tile.lt-m-retry,
+.block_coursectrllearntip-tile.lt-m-retry:hover {
+    background-color: #ca3120;
+    color: #fff;
+}
+.block_coursectrllearntip-tile.lt-m-later,
+.block_coursectrllearntip-tile.lt-m-later:hover,
+.block_coursectrllearntip-tile.lt-m-teacher,
+.block_coursectrllearntip-tile.lt-m-teacher:hover,
+.block_coursectrllearntip-tile.lt-m-failed,
+.block_coursectrllearntip-tile.lt-m-failed:hover {
+    background-color: #f7d6d2;
+    color: #7a1410;
+}
+.block_coursectrllearntip-tile.lt-m-final,
+.block_coursectrllearntip-tile.lt-m-final:hover {
+    background-color: #7a1410;
+    color: #fff;
+}
+.block_coursectrllearntip-content[aria-busy="true"] {
     opacity: .6;
+}
+[data-bs-theme="dark"] .block_coursectrllearntip-tile {
+    border-color: #6a737b;
+}
+[data-bs-theme="dark"] .block_coursectrllearntip-tile.lt-outline {
+    border-color: #fff;
+    box-shadow: inset 0 0 0 1px #1d2125;
+}
+/* Links within sentences: recognisable without colour, also where the theme does not underline them. */
+.block_coursectrllearntip-content p a:not(.btn),
+.block_coursectrllearntip-content li a:not(.btn, .block_coursectrllearntip-tile) {
+    text-decoration: underline;
+}
+
+/* High contrast: the system colours would remove fill and access, so the tiles keep their own. */
+@media (forced-colors: active) {
+    .block_coursectrllearntip-tile {
+        forced-color-adjust: none;
+    }
+}
+
+@media (pointer: coarse) {
+    .block_coursectrllearntip-matrix {
+        gap: 8px;
+    }
+    .block_coursectrllearntip-tile {
+        width: 36px;
+        height: 36px;
+    }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .block_coursectrllearntip-content {
+        transition: opacity .2s;
+    }
 }

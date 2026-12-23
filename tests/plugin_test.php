@@ -40,7 +40,8 @@ final class plugin_test extends \advanced_testcase {
         include($CFG->dirroot . '/blocks/coursectrllearntip/version.php');
         $this->assertSame('block_coursectrllearntip', $plugin->component);
         $this->assertSame(MATURITY_ALPHA, $plugin->maturity);
-        $this->assertMatchesRegularExpression('/^0\.[0-9]+\.[0-9]+$/', $plugin->release, 'Alpha releases stay below 1.0');
+        // Release designation set by the owner; the maturity stays alpha until the owner changes it.
+        $this->assertSame('1.0.0', $plugin->release);
         $this->assertSame([405, 503], $plugin->supported);
         $this->assertArrayHasKey('local_coursectrl', $plugin->dependencies);
         $local = \core_plugin_manager::instance()->get_plugin_info('local_coursectrl');

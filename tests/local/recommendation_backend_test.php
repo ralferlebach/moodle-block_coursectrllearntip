@@ -16,6 +16,13 @@
 
 namespace block_coursectrllearntip\local;
 
+use block_coursectrllearntip\overview_fixture;
+
+defined('MOODLE_INTERNAL') || die();
+
+global $CFG;
+require_once($CFG->dirroot . '/blocks/coursectrllearntip/tests/fixtures/overview_fixture.php');
+
 #[\PHPUnit\Framework\Attributes\CoversClass(\block_coursectrllearntip\local\recommendation_backend::class)]
 /**
  * Detection of the local_coursectrl learner service.
@@ -164,7 +171,7 @@ final class recommendation_backend_test extends \advanced_testcase {
     public static function broken_service_provider(): array {
         $error = recommendation_backend::STATUS_ERROR;
         $unsupported = recommendation_backend::STATUS_UNSUPPORTED;
-        $valid = self::valid_overview();
+        $valid = overview_fixture::overview();
         $broken = function (callable $change) use ($valid): array {
             $data = $valid;
             $change($data);
@@ -173,12 +180,13 @@ final class recommendation_backend_test extends \advanced_testcase {
         return [
             'exception' => [new \moodle_exception('error'), $error],
             'php error' => [new \TypeError('bad'), $error],
-            'newer contract' => [['version' => 2, 'activities' => []], $unsupported],
+            'older contract' => [['version' => 1, 'activities' => []], $unsupported],
+            'newer contract' => [['version' => 3, 'activities' => []], $unsupported],
             'version as string' => [$broken(function (&$d) {
-                $d['version'] = '1';
+                $d['version'] = '2';
             }), $unsupported],
             'not an array' => ['nonsense', $unsupported],
-            'no activities' => [['version' => 1], $error],
+            'no activities' => [['version' => 2], $error],
             'activities not a list' => [$broken(function (&$d) {
                 $d['activities'] = ['a' => $d['activities'][0]];
             }), $error],
@@ -210,7 +218,46 @@ final class recommendation_backend_test extends \advanced_testcase {
                 $d['activities'][0]['url'] = 'https://evil.example.com/mod/page/view.php?id=5';
             }), $error],
             'tip unknown reason' => [$broken(function (&$d) {
-                $d['tip']['reason'] = 'because';
+                $d['tip']['reasons'][0]['code'] = 'because';
+            }), $error],
+            'tip without reason' => [$broken(function (&$d) {
+                $d['tip']['reasons'] = [];
+            }), $error],
+            'tip with three reasons' => [$broken(function (&$d) {
+                $d['tip']['reasons'] = array_fill(0, 3, $d['tip']['reasons'][0]);
+            }), $error],
+            'tip reason without label' => [$broken(function (&$d) {
+                unset($d['tip']['reasons'][0]['label']);
+            }), $error],
+            'tip without plan' => [$broken(function (&$d) {
+                unset($d['tip']['plan']);
+            }), $error],
+            'foreign position' => [$broken(function (&$d) {
+                $d['activities'][0]['positionurl'] = 'https://evil.example.com/';
+            }), $error],
+            'status missing' => [$broken(function (&$d) {
+                unset($d['activities'][0]['status']);
+            }), $error],
+            'status unknown value' => [$broken(function (&$d) {
+                $d['activities'][0]['status']['fulfilled'] = 'maybe';
+            }), $error],
+            'status flag as int' => [$broken(function (&$d) {
+                $d['activities'][0]['status']['grade_configured'] = 1;
+            }), $error],
+            'progress as string' => [$broken(function (&$d) {
+                $d['progress']['done'] = '1';
+            }), $error],
+            'recent without name' => [$broken(function (&$d) {
+                $d['recent'] = ['cmid' => 5];
+            }), $error],
+            'goal malformed' => [$broken(function (&$d) {
+                $d['goals'] = [['id' => 'x']];
+            }), $error],
+            'lead not positive' => [$broken(function (&$d) {
+                $d['leads'] = [0];
+            }), $error],
+            'choices missing' => [$broken(function (&$d) {
+                $d['choices'] = null;
             }), $error],
             'tip deadline as string' => [$broken(function (&$d) {
                 $d['tip']['deadline'] = 'tomorrow';
@@ -244,39 +291,17 @@ final class recommendation_backend_test extends \advanced_testcase {
     }
 
     /**
-     * A complete, valid version 1 overview with one activity and one tip.
-     *
-     * @return array
-     */
-    private static function valid_overview(): array {
-        return [
-            'version' => 1,
-            'courseid' => 2,
-            'timegenerated' => 1700000000,
-            'tip' => ['cmid' => 5, 'name' => 'Intro', 'url' => '', 'reason' => 'due_soon',
-                'deadline' => 1700086400, 'unlocks' => 0],
-            'alternative' => null,
-            'activities' => [[
-                'cmid' => 5, 'name' => 'Intro', 'modname' => 'page', 'url' => '', 'sectionnum' => 0,
-                'available' => true, 'opens_later' => false, 'completion' => 'incomplete',
-                'grade' => 'none', 'outcome' => 'open', 'deadline' => 1700086400,
-            ]],
-            'counts' => ['total' => 1, 'succeeded' => 0, 'open' => 1, 'locked' => 0],
-        ];
-    }
-
-    /**
      * The validator accepts a complete answer, site links and empty links.
      */
     public function test_validate_accepts_valid_overview(): void {
         global $CFG;
-        $data = self::valid_overview();
+        $data = overview_fixture::overview();
         $this->assertNull(recommendation_backend::validate_overview($data));
 
         $data['activities'][0]['url'] = $CFG->wwwroot . '/mod/page/view.php?id=5';
         $data['tip']['url'] = $CFG->wwwroot . '/mod/page/view.php?id=5';
         $data['alternative'] = $data['tip'];
-        $data['alternative']['reason'] = 'unlocks';
+        $data['alternative']['reasons'][0]['code'] = 'unlocks';
         $data['alternative']['deadline'] = null;
         $data['alternative']['unlocks'] = 3;
         $this->assertNull(recommendation_backend::validate_overview($data));

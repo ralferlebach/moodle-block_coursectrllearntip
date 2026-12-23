@@ -2,7 +2,29 @@
 
 All notable changes to `block_coursectrllearntip` are documented here.
 
-## [0.2.3] – CI without pins (2026121000, alpha)
+## [1.0.0] – Release designation (2026121000, alpha)
+
+### Added
+- Matrix with independent outline (completion), fill (grade), access colour and result mark; filters, detail
+  panel, keyboard use and refreshing after a completion (#8).
+- Up to two reasons, "why this recommendation", suggested day, small choices for today, learning goal, progress
+  in activities, note after something was finished (#2, #3, #9).
+- Reminders at the tip; page for study times, reminders and calendar in `local_coursectrl` (#10).
+- Optional line with the learner's own Level Up XP level and points, without predictions (#4).
+- Plans and documentation: states, integrations, evaluation (#3, #5, #7).
+
+### Changed
+- CI: notices and deprecations in the PHPUnit summary fail the job; Moodle 5.2 and later no longer turn
+  them into failures themselves.
+- Needs version 2 of the learner contract: `local_coursectrl` 1.3.0 (2026122300).
+- `$plugin->release` is `1.0.0` as set by the owner; version number and maturity (alpha) unchanged.
+- CI: `local_coursectrl` comes from `main` only when `development` does not exist; any other fetch
+  error stops the job with its cause. The family version lockstep check of the release profile is
+  removed (Moodle checks the dependency of `version.php`).
+- A completion that depends on a hidden grade is shown as "completion result not published yet"; the
+  tile, the tip and the counts are the same for a hidden pass and a hidden fail (Local #47).
+
+## [0.2.3] – CI without pins (2026121000, development designation, not released)
 
 ### Changed
 - CI: `local_coursectrl` is fetched from the newest commit of `development` (else `main`) instead of a

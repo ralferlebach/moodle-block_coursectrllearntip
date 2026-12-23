@@ -93,8 +93,11 @@ class block_coursectrllearntip extends block_base {
         $renderable = new block_content(
             new recommendation_backend(),
             $courseid,
-            has_capability('local/coursectrl:view', $coursecontext)
+            has_capability('local/coursectrl:view', $coursecontext),
+            0,
+            (int) $context->id
         );
+        $this->page->requires->js_call_amd('block_coursectrllearntip/block', 'init', [(int) $context->id]);
         // The page renderer, not the global $OUTPUT: blocks can render during page setup.
         $this->content->text = $this->page->get_renderer('core')->render_from_template(
             'block_coursectrllearntip/content',

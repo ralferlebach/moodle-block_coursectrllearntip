@@ -16,6 +16,11 @@
 
 namespace block_coursectrllearntip;
 
+defined('MOODLE_INTERNAL') || die();
+
+global $CFG;
+require_once($CFG->dirroot . '/blocks/coursectrllearntip/tests/fixtures/overview_fixture.php');
+
 #[\PHPUnit\Framework\Attributes\CoversClass(\block_coursectrllearntip::class)]
 #[\PHPUnit\Framework\Attributes\CoversClass(\block_coursectrllearntip\output\block_content::class)]
 /**
@@ -98,9 +103,9 @@ final class block_test extends \advanced_testcase {
         $text = $block->get_content()->text;
         $this->assertStringContainsString('data-status="available"', $text);
         $this->assertStringContainsString('First page', $text);
-        $this->assertStringContainsString(get_string('reason_unlocks', 'block_coursectrllearntip', 1), $text);
+        $this->assertStringContainsString('Needed for &quot;Second page&quot;.', $text);
         $this->assertSame(2, substr_count($text, 'data-region="block_coursectrllearntip-tile"'));
-        $this->assertStringContainsString('lt-locked', $text);
+        $this->assertStringContainsString('lt-a-locked', $text);
         $this->assertStringNotContainsString('/local/coursectrl/index.php', $text);
     }
 
@@ -223,7 +228,7 @@ final class block_test extends \advanced_testcase {
         $this->resetAfterTest();
         $this->setAdminUser();
         $renderer = (new \moodle_page())->get_renderer('core');
-        $backend = $this->available_backend(['version' => 1, 'activities' => [['cmid' => 'x']]]);
+        $backend = $this->available_backend(['version' => 2, 'activities' => [['cmid' => 'x']]]);
 
         $context = (new output\block_content($backend, 1, false))->export_for_template($renderer);
 
@@ -241,16 +246,15 @@ final class block_test extends \advanced_testcase {
         $this->resetAfterTest();
         $this->setAdminUser();
         $renderer = (new \moodle_page())->get_renderer('core');
-        $backend = $this->available_backend(['version' => 1, 'courseid' => 1, 'timegenerated' => 1,
-            'tip' => null, 'alternative' => null, 'activities' => [],
-            'counts' => ['total' => 0, 'succeeded' => 0, 'open' => 0, 'locked' => 0]]);
+        $backend = $this->available_backend(overview_fixture::overview(['tip' => null, 'activities' => [],
+            'counts' => ['total' => 0, 'succeeded' => 0, 'open' => 0, 'locked' => 0]]));
 
         $context = (new output\block_content($backend, 1, false))->export_for_template($renderer);
 
         $this->assertSame('available', $context['status']);
         $this->assertFalse($context['hastiles']);
         $this->assertFalse($context['hastip']);
-        $this->assertSame(get_string('notip_nothingopen', 'block_coursectrllearntip'), $context['notip']);
+        $this->assertSame(get_string('notip_empty', 'block_coursectrllearntip'), $context['notip']);
     }
 
     /**
@@ -325,5 +329,43 @@ final class block_test extends \advanced_testcase {
         $this->assertStringContainsString('Visible page', $text);
         $this->assertStringContainsString('data-region="block_coursectrllearntip-tiplink"', $text);
         $this->assertStringNotContainsString('Bea', $text);
+    }
+
+    /**
+     * The block looks the same for a hidden pass and a hidden fail (Local #47).
+     */
+    public function test_hidden_result_does_not_show(): void {
+        global $CFG;
+        require_once($CFG->libdir . '/gradelib.php');
+        $this->resetAfterTest();
+        $gen = $this->getDataGenerator();
+        $course = $gen->create_course(['enablecompletion' => 1]);
+        $assign = $gen->create_module('assign', ['course' => $course->id, 'name' => 'Exam', 'grade' => 100,
+            'gradepass' => 50, 'completion' => COMPLETION_TRACKING_AUTOMATIC, 'completionusegrade' => 1,
+            'completionpassgrade' => 1]);
+        $item = \grade_item::fetch(['courseid' => $course->id, 'itemmodule' => 'assign', 'iteminstance' => $assign->id]);
+        $item->set_hidden(1);
+        $html = [];
+        foreach ([90, 10] as $grade) {
+            $student = $gen->create_and_enrol($course, 'student');
+            grade_update(
+                'mod/assign',
+                $course->id,
+                'mod',
+                'assign',
+                $assign->id,
+                0,
+                ['userid' => $student->id, 'rawgrade' => $grade]
+            );
+            $this->setAdminUser();
+            $block = $this->block_for($course);
+            $this->setUser($student);
+            // Ids the output class numbers per rendering are no information about the learner.
+            $text = preg_replace('/(id|for|aria-[a-z]+)="[^"]*\d+[^"]*"/', '$1=""', $block->get_content()->text);
+            // Neither is the session key of the signed-in user.
+            $html[] = preg_replace('/name="sesskey" value="[^"]*"/', '', $text);
+        }
+        $this->assertStringContainsString(get_string('completion_unknown', 'block_coursectrllearntip'), $html[0]);
+        $this->assertSame($html[0], $html[1]);
     }
 }
