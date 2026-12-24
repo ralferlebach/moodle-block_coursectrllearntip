@@ -2,7 +2,7 @@
 
 All notable changes to `block_coursectrllearntip` are documented here.
 
-## [1.0.0] – Release designation (2026121000, alpha)
+## [1.0.0] – Release designation (alpha)
 
 ### Added
 - Matrix with independent outline (completion), fill (grade), access colour and result mark; filters, detail
@@ -14,10 +14,12 @@ All notable changes to `block_coursectrllearntip` are documented here.
 - Plans and documentation: states, integrations, evaluation (#3, #5, #7).
 
 ### Changed
+- README and changelog name the release only; the build number stands in `version.php` alone, so raising it no
+  longer fails the README test.
 - CI: notices and deprecations in the PHPUnit summary fail the job; Moodle 5.2 and later no longer turn
   them into failures themselves.
 - Needs version 2 of the learner contract: `local_coursectrl` 1.3.0 (2026122300).
-- `$plugin->release` is `1.0.0` as set by the owner; version number and maturity (alpha) unchanged.
+- `$plugin->release` is `1.0.0` as set by the owner; maturity (alpha) unchanged.
 - CI: `local_coursectrl` comes from `main` only when `development` does not exist; any other fetch
   error stops the job with its cause. The family version lockstep check of the release profile is
   removed (Moodle checks the dependency of `version.php`).
