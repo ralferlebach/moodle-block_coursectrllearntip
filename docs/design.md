@@ -26,6 +26,10 @@ stateDiagram-v2
 
 "All done" speaks of visible activities, never of a completed course.
 
+## Teachers and the learner preview
+
+A teacher sees the own state with a teacher's rights, and a note that says so. "View as a learner" leads to Moodle's own page for switching the role. With the role switched, Moodle decides what is visible, so tiles, counts, labels and the tip are exactly those of a learner without progress; nothing tells of hidden activities, hidden restrictions or results. A note says that this is a preview and that the state is the teacher's own. The state of a real learner is never shown to a teacher here. For "what if" questions there is the simulation in Course Control Hub.
+
 ## Tip
 
 ```mermaid

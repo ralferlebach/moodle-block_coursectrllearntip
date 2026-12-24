@@ -182,7 +182,7 @@ final class matrix_test extends \advanced_testcase {
         $links = ['url' => $view, 'positionurl' => $position];
         $open = $this->render(overview_fixture::overview(['activities' => [overview_fixture::activity($links)]]), null, true);
         $this->assertStringContainsString('href="' . $position . '"', $open);
-        $this->assertStringContainsString('Preview', $open);
+        $this->assertStringContainsString('data-region="block_coursectrllearntip-preview"', $open);
         $this->assertStringNotContainsString('modedit', $open);
         $details = function (string $html): array {
             preg_match('/data-details="([^"]*)"/', $html, $match);
@@ -294,7 +294,6 @@ final class matrix_test extends \advanced_testcase {
             $html = $this->render($data, $xp(fn () => new xp_world_fixture($enabled, $access, $points)));
             $this->assertSame($shown, str_contains($html, 'Level 3, 120 points'), json_encode($case));
         }
-        $this->assertSame(xp_status::UNKNOWN, (new xp_status())->get_statement(5));
     }
 
     /**

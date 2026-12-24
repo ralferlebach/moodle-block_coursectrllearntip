@@ -31,10 +31,11 @@ namespace block_coursectrllearntip\local;
  *
  * Statements about the points of an activity:
  *
- *  - EXPECTED_EXACT needs an interface that evaluates rule, order, scope, limits and cheat guard for
- *    one action. block_xp offers none, so it is never stated.
- *  - AWARDED_CONFIRMED needs a record that links points to this activity and action. Comparing two totals
- *    is no such record, so it is never stated from a difference.
+ *  - AWARDED_CONFIRMED needs a record that links points to this activity. Since version 20 the log of
+ *    block_xp names the activity of every award (reason_with_tracking::get_env_id()). Comparing two totals
+ *    is no such record, so nothing is ever stated from a difference.
+ *  - EXPECTED_EXACT needs an answer that covers rule, order, scope, limits and cheat guard for one action
+ *    in advance. block_xp decides that only while it handles the event, so it is never stated.
  *  - Everything else is UNKNOWN, and nothing is shown.
  */
 class xp_status {
@@ -49,6 +50,9 @@ class xp_status {
 
     /** @var string No statement. */
     public const UNKNOWN = 'xp_unknown';
+
+    /** @var int Records read at most for one statement. */
+    private const MAX_RECORDS = 100;
 
     /**
      * Own points and level.
@@ -86,13 +90,48 @@ class xp_status {
     }
 
     /**
-     * What can be said about the points for an activity.
+     * What can be said about the points for an activity: the points block_xp recorded for exactly this
+     * activity since a time, or nothing.
      *
+     * @param int $courseid Course.
+     * @param int $userid Learner.
      * @param int $cmid Activity.
-     * @return string UNKNOWN, see the class description.
+     * @param int $since Only records from this time on.
+     * @return array{statement: string, points: ?int}
      */
-    public function get_statement(int $cmid): string {
-        return self::UNKNOWN;
+    public function get_award(int $courseid, int $userid, int $cmid, int $since): array {
+        $nothing = ['statement' => self::UNKNOWN, 'points' => null];
+        try {
+            $world = $this->get_world($courseid);
+            if (
+                $world === null || !$world->get_config()->get('enabled')
+                || !$world->get_access_permissions()->can_access($userid)
+            ) {
+                return $nothing;
+            }
+            $log = $world->get_user_recent_activity_repository();
+            // The classes are named as strings because block_xp is optional.
+            $queryclass = '\block_xp\local\logger\collection_logger_query';
+            $limitclass = '\block_xp\local\sql\limit';
+            $tracking = '\block_xp\local\reason\reason_with_tracking';
+            if (!is_a($log, '\block_xp\local\logger\collection_logger_with_query') || !class_exists($queryclass)) {
+                return $nothing;
+            }
+            $query = (new $queryclass())->set_user_id($userid)
+                ->set_time_from((new \DateTimeImmutable('@' . $since)));
+            $envid = (int) \context_module::instance($cmid)->id;
+            $points = 0;
+            foreach ($log->list($query, new $limitclass(self::MAX_RECORDS)) as $entry) {
+                $reason = $entry->get_reason();
+                if (is_a($reason, $tracking) && $reason->get_env_id() === $envid) {
+                    $points += (int) $entry->get_points();
+                }
+            }
+        } catch (\Throwable $e) {
+            // Another version of block_xp, or a deleted activity.
+            return $nothing;
+        }
+        return $points > 0 ? ['statement' => self::AWARDED_CONFIRMED, 'points' => $points] : $nothing;
     }
 
     /**

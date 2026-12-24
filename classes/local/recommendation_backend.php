@@ -234,6 +234,9 @@ class recommendation_backend {
         if ($data['recent'] !== null && !is_string($data['recent']['name'] ?? null)) {
             return 'recent.name: not a string';
         }
+        if ($data['recent'] !== null && (!is_int($data['recent']['cmid'] ?? null) || !is_int($data['recent']['time'] ?? null))) {
+            return 'recent: cmid or time is not an integer';
+        }
         foreach (is_array($data['goals']) ? $data['goals'] : [null] as $goal) {
             if (!is_int($goal['id'] ?? null) || !is_string($goal['name'] ?? null) || !is_bool($goal['chosen'] ?? null)) {
                 return 'goals: malformed entry';

@@ -5,6 +5,10 @@ All notable changes to `block_coursectrllearntip` are documented here.
 ## [1.0.0] – Release designation (alpha)
 
 ### Added
+- Teachers can look at the block as learners see it, through Moodle's role switch (#8).
+- Points that Level Up XP has recorded for the finished activity are shown with the confirmation; nothing is
+  predicted (#4).
+- `SECURITY.md`, `CONTRIBUTING.md` (#13).
 - Matrix with independent outline (completion), fill (grade), access colour and result mark; filters, detail
   panel, keyboard use and refreshing after a completion (#8).
 - Up to two reasons, "why this recommendation", suggested day, small choices for today, learning goal, progress
@@ -14,6 +18,10 @@ All notable changes to `block_coursectrllearntip` are documented here.
 - Plans and documentation: states, integrations, evaluation (#3, #5, #7).
 
 ### Changed
+- CI: every PHPUnit suite runs with its own configuration and its tests are counted from the JUnit report; a
+  missing, empty or foreign suite fails the job. Upgrade from `main`, schema check and deliberate defects
+  that must turn red are part of the run; browser stories always upload screenshots, axe reports and a trace.
+  Described in `docs/ci.md`.
 - README and changelog name the release only; the build number stands in `version.php` alone, so raising it no
   longer fails the README test.
 - CI: notices and deprecations in the PHPUnit summary fail the job; Moodle 5.2 and later no longer turn

@@ -89,6 +89,16 @@
           "database": "mariadb"
         },
         {
+          "moodle": "MOODLE_501_STABLE",
+          "php": "8.4",
+          "database": "pgsql"
+        },
+        {
+          "moodle": "MOODLE_502_STABLE",
+          "php": "8.3",
+          "database": "mariadb"
+        },
+        {
           "moodle": "MOODLE_503_STABLE",
           "php": "8.4",
           "database": "pgsql",
@@ -228,6 +238,39 @@
         "MOODLE_500_STABLE",
         "MOODLE_503_STABLE"
       ]
+    }
+  },
+  "suites": {
+    "block_coursectrllearntip": "."
+  },
+  "probes": [
+    {
+      "name": "Ranking contract of another version",
+      "suite": "block_coursectrllearntip",
+      "file": "local/coursectrl/classes/local/learner/learner_service.php",
+      "filter": "recommendation_backend_test|block_test",
+      "search": "public const API_VERSION = 2;",
+      "replace": "public const API_VERSION = 99;"
+    },
+    {
+      "name": "The block accepts a malformed answer",
+      "suite": "block_coursectrllearntip",
+      "file": "blocks/coursectrllearntip/classes/local/recommendation_backend.php",
+      "filter": "recommendation_backend_test",
+      "search": "        if ($problem !== null) {\n            // An answer",
+      "replace": "        if (false) {\n            // An answer"
+    }
+  ],
+  "thirdparty": {
+    "block_xp": {
+      "repository": "https://github.com/FMCorz/moodle-block_xp.git",
+      "sha": {
+        "MOODLE_405_STABLE": null,
+        "MOODLE_500_STABLE": "e7acd1722c95b9706a46cd3ec7e3aee44451030f",
+        "MOODLE_501_STABLE": "e7acd1722c95b9706a46cd3ec7e3aee44451030f",
+        "MOODLE_502_STABLE": "e7acd1722c95b9706a46cd3ec7e3aee44451030f",
+        "MOODLE_503_STABLE": "e7acd1722c95b9706a46cd3ec7e3aee44451030f"
+      }
     }
   }
 }

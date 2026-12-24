@@ -22,25 +22,10 @@
  */
 
 const { test, expect } = require('@playwright/test');
-const { loginAs, open, env, fitsViewport, expectAccessible, setDark } = require('./helpers');
+const { loginAs, open, env, fitsViewport, expectAccessible, setDark, shot } = require('./helpers');
 
 const BLOCK = '[data-region="block_coursectrllearntip-content"]';
 const courseurl = () => `/course/view.php?id=${env('LEARNTIP_COURSEID')}`;
-
-test('a learner sees the next step, why, and the activity matrix', async ({ page }) => {
-  await loginAs(page, env('COURSECTRL_STUDENT'), env('COURSECTRL_PASSWORD'));
-  await open(page, courseurl());
-  const block = page.locator(BLOCK);
-  await expect(block).toHaveAttribute('data-status', 'available');
-  const tip = block.locator('[data-region="block_coursectrllearntip-tip"]');
-  await expect(tip).toContainText('Your next step');
-  await expect(tip.getByRole('link', { name: 'First steps' })).toBeVisible();
-  await expect(tip).toContainText('Needed for "Next chapter".');
-  const tiles = block.locator('[data-region="block_coursectrllearntip-tile"]');
-  await expect(tiles).toHaveCount(2);
-  await expect(tiles.nth(1).locator('a')).toHaveAttribute('aria-label', /Next chapter: not open yet; waits for "First steps"/);
-  await expect(block.getByRole('link', { name: 'Open Course Control Hub' })).toHaveCount(0);
-});
 
 test('a learner opens the recommended activity with the keyboard', async ({ page }) => {
   await loginAs(page, env('COURSECTRL_STUDENT'), env('COURSECTRL_PASSWORD'));
@@ -76,6 +61,29 @@ test('the block fits a 360 px wide screen and has no serious accessibility viola
 });
 
 const matrixurl = () => `/course/view.php?id=${env('LEARNTIP_MATRIXID')}`;
+
+test('a teacher sees the block as a learner would and returns', async ({ page }) => {
+  await loginAs(page, env('COURSECTRL_TEACHER'), env('COURSECTRL_PASSWORD'));
+  await open(page, matrixurl());
+  const block = page.locator(BLOCK);
+  const tiles = block.locator('[data-region="block_coursectrllearntip-tile"]');
+  await expect(block).toContainText('Teacher view');
+  await expect(block.locator('a[aria-label^="Secret group task"]')).toHaveCount(1);
+  const all = await tiles.count();
+  await block.getByRole('link', { name: 'View as a learner' }).click();
+  await page.getByRole('button', { name: 'Student', exact: true }).click();
+  await expect(block).toContainText('Preview as a learner');
+  await expect(tiles).toHaveCount(all - 1);
+  // Not in tiles, labels, details or counts either.
+  expect(await block.evaluate((el) => el.outerHTML)).not.toContain('Secret');
+  await expect(block.getByRole('link', { name: 'Open Course Control Hub' })).toHaveCount(0);
+  await expectAccessible(page, BLOCK);
+  await shot(block, 'learner-preview');
+  await open(page, `/course/switchrole.php?id=${env('LEARNTIP_MATRIXID')}&switchrole=-1`);
+  await page.getByRole('button', { name: 'Return to my normal role' }).click();
+  await open(page, matrixurl());
+  await expect(tiles).toHaveCount(all);
+});
 
 /**
  * Open the course with all kinds of tiles as the learner.

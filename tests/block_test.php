@@ -149,6 +149,87 @@ final class block_test extends \advanced_testcase {
     }
 
     /**
+     * The learner preview is separate from the teacher view: with the switched role, nothing in the
+     * block (tiles, counts, labels, details, tip) tells of activities learners may not see.
+     */
+    public function test_learner_preview_hides_what_learners_may_not_see(): void {
+        global $DB;
+        $this->resetAfterTest();
+        $gen = $this->getDataGenerator();
+        $course = $gen->create_course(['enablecompletion' => 1]);
+        $coursecontext = \context_course::instance($course->id);
+        $teacher = $gen->create_and_enrol($course, 'editingteacher');
+        $group = $gen->create_group(['courseid' => $course->id]);
+        $hiding = fn(array $condition) => json_encode(['op' => '&', 'showc' => [false], 'c' => [$condition]]);
+        $page = fn(string $name, array $extra = []) => $gen->create_module('page', $extra + ['course' => $course->id,
+            'name' => $name, 'completion' => COMPLETION_TRACKING_MANUAL]);
+        $page('Open to everybody');
+        $page('Secret draft', ['visible' => 0]);
+        $page('Secret group task', ['availability' => $hiding(['type' => 'group', 'id' => (int) $group->id])]);
+        $gen->create_module('assign', ['course' => $course->id, 'name' => 'Secret exam', 'visible' => 0, 'grade' => 100,
+            'duedate' => time() + DAYSECS]);
+        $this->setAdminUser();
+        $block = $this->block_for($course);
+        $this->setUser($teacher);
+
+        $asteacher = $block->get_content()->text;
+        $this->assertStringContainsString('Secret group task', $asteacher);
+        $this->assertStringContainsString(get_string('preview', 'block_coursectrllearntip'), $asteacher);
+        $this->assertStringContainsString('/course/switchrole.php?id=' . $course->id . '&amp;switchrole=-1', $asteacher);
+
+        role_switch((int) $DB->get_field('role', 'id', ['shortname' => 'student']), $coursecontext);
+        $block = $this->block_for_switched($course);
+        $aslearner = $block->get_content()->text;
+        $this->assertStringContainsString('Open to everybody', $aslearner);
+        $this->assertStringNotContainsString('Secret', $aslearner);
+        $this->assertSame(1, substr_count($aslearner, 'data-region="block_coursectrllearntip-tile"'));
+        $this->assertStringContainsString(get_string('preview_active', 'block_coursectrllearntip'), $aslearner);
+        $this->assertStringNotContainsString('switchrole.php', $aslearner);
+        $this->assertStringNotContainsString('/local/coursectrl/index.php', $aslearner);
+
+        // It is the answer a real learner without progress gets, apart from the note.
+        $student = $gen->create_and_enrol($course, 'student');
+        role_switch(0, $coursecontext);
+        $this->setUser($student);
+        $real = $this->block_for_switched($course)->get_content()->text;
+        $this->assertSame(1, substr_count($real, 'data-region="block_coursectrllearntip-tile"'));
+        $this->assertStringNotContainsString(get_string('preview_active', 'block_coursectrllearntip'), $real);
+        $normalise = fn(string $html) => preg_replace(
+            [
+                '~<p[^>]*previewactive">.*?</p>~s',
+                '~name="sesskey" value="[^"]*"~',
+                '~(lt-[a-z]+-|id="|for="|aria-[a-z]+=")[0-9a-z]{8,}~',
+            ],
+            '',
+            $html
+        );
+        $this->assertSame(
+            preg_replace('/\s+/', ' ', strip_tags($normalise($real))),
+            preg_replace('/\s+/', ' ', strip_tags($normalise($aslearner)))
+        );
+    }
+
+    /**
+     * The block of the course again, without the content rendered before.
+     *
+     * @param \stdClass $course Course.
+     * @return \block_coursectrllearntip
+     */
+    private function block_for_switched(\stdClass $course): \block_coursectrllearntip {
+        global $DB;
+        $instance = $DB->get_records('block_instances', ['blockname' => 'coursectrllearntip'], 'id DESC', '*', 0, 1);
+        // Another role is another request: nothing kept from the page before.
+        \course_modinfo::clear_instance_cache($course);
+        $page = new \moodle_page();
+        $page->set_course($course);
+        $page->set_context(\context_course::instance($course->id));
+        $page->set_url('/course/view.php', ['id' => $course->id]);
+        $block = block_instance('coursectrllearntip', reset($instance), $page);
+        $this->assertInstanceOf(\block_coursectrllearntip::class, $block);
+        return $block;
+    }
+
+    /**
      * Without the view capability the block stays empty.
      */
     public function test_view_capability_override(): void {

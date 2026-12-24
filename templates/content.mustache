@@ -19,7 +19,7 @@
      "sections": [{"name": "Topic 1", "tiles": [{"cmid": 5, "url": "#", "label": "Quiz 1: open", "outline": true, "fill": true,
        "access": "open", "mark": "done", "symbol": "✓", "reachable": true, "open": true, "details": "{}"}]}],
      "legend": [{"outline": true, "fill": false, "access": "open", "mark": "", "symbol": "", "text": "Completion is tracked"}],
-     "preview": false, "showhub": false, "huburl": "#"}
+     "preview": false, "previewurl": "", "previewactive": false, "showhub": false, "huburl": "#"}
 }}
 <div class="block_coursectrllearntip-content" data-region="block_coursectrllearntip-content" data-status="{{status}}" data-contextid="{{contextid}}">
     {{^available}}
@@ -28,8 +28,9 @@
     {{#retryurl}}<p class="mb-2"><a class="btn btn-sm btn-secondary" href="{{retryurl}}" data-action="block_coursectrllearntip-retry">{{#str}} retry, block_coursectrllearntip {{/str}}</a></p>{{/retryurl}}
     {{/available}}
     {{#available}}
-    {{#preview}}<p class="small text-muted mb-2" data-region="block_coursectrllearntip-preview">{{#str}} preview, block_coursectrllearntip {{/str}}</p>{{/preview}}
-    {{#recent}}<p class="small mb-2" role="status" data-region="block_coursectrllearntip-recent">{{recent}}</p>{{/recent}}
+    {{#preview}}<p class="small text-muted mb-2" data-region="block_coursectrllearntip-preview">{{#str}} preview, block_coursectrllearntip {{/str}}{{#previewurl}} <a href="{{previewurl}}" data-region="block_coursectrllearntip-previewlink">{{#str}} preview_link, block_coursectrllearntip {{/str}}</a>{{/previewurl}}</p>{{/preview}}
+    {{#previewactive}}<p class="small text-muted mb-2" role="note" data-region="block_coursectrllearntip-previewactive">{{#str}} preview_active, block_coursectrllearntip {{/str}}</p>{{/previewactive}}
+    {{#recent}}<p class="small mb-2" role="status" data-region="block_coursectrllearntip-recent">{{recent}}{{#awarded}} <span class="block_coursectrllearntip-awarded" data-region="block_coursectrllearntip-awarded">{{awarded}}</span>{{/awarded}}</p>{{/recent}}
     <section class="mb-3" data-region="block_coursectrllearntip-tip" aria-labelledby="lt-tip-{{uniqid}}">
         <h3 class="h6 mb-1" id="lt-tip-{{uniqid}}">{{#str}} tip_heading, block_coursectrllearntip {{/str}}</h3>
         {{#hastip}}{{#tip}}

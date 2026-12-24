@@ -25,7 +25,7 @@
 defined('MOODLE_INTERNAL') || die();
 
 $plugin->component = 'block_coursectrllearntip';
-$plugin->version   = 2026123001;
+$plugin->version   = 2026123002;
 $plugin->requires  = 2024100700; // Moodle 4.5.
 $plugin->supported = [405, 503]; // Tested on Moodle 4.5 and 5.3.
 $plugin->maturity  = MATURITY_ALPHA;

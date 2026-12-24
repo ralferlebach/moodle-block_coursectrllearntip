@@ -96,6 +96,8 @@ $make('page', 'Locked', ['completion' => 1, 'section' => 3, 'availability' => $r
     'cm' => (int) $done->cmid, 'e' => 1]])]);
 $make('page', 'Expired', ['completion' => 1, 'section' => 3, 'availability' => $restrict([['type' => 'date', 'd' => '<',
     't' => time() - DAYSECS]])]);
+$make('page', 'Secret group task', ['completion' => 1, 'section' => 3, 'availability' => json_encode(['op' => '&',
+    'showc' => [false], 'c' => [['type' => 'group', 'id' => (int) $gen->create_group(['courseid' => $matrix->id])->id]]])]);
 $make('page', 'Secret page', ['completion' => 1, 'section' => 3, 'visible' => 0]);
 $make('assign', 'Essay', ['completion' => 1, 'section' => 3, 'duedate' => time() + 6 * DAYSECS,
     'assignsubmission_onlinetext_enabled' => 1]);

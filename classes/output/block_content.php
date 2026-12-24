@@ -38,6 +38,9 @@ class block_content implements renderable, templatable {
     /** @var string[] Module types with an own verb for the main link. */
     private const VERBS = ['assign', 'book', 'forum', 'h5pactivity', 'lesson', 'page', 'quiz', 'scorm', 'url', 'workshop'];
 
+    /** @var int Points recorded this long before the completion still belong to the step (seconds). */
+    private const AWARD_WINDOW = 15 * MINSECS;
+
     /** @var recommendation_backend Backend. */
     private recommendation_backend $backend;
 
@@ -106,6 +109,8 @@ class block_content implements renderable, templatable {
             'contextid' => $this->contextid,
             'courseid' => $this->courseid,
             'preview' => $this->canopenhub,
+            'previewurl' => $this->preview_url(),
+            'previewactive' => $this->coursecontext() !== null && is_role_switched($this->courseid),
             'showhub' => $this->canopenhub && $status !== recommendation_backend::STATUS_UNSUPPORTED,
             'huburl' => (new \moodle_url('/local/coursectrl/index.php', ['courseid' => $this->courseid]))->out(false),
         ];
@@ -124,6 +129,14 @@ class block_content implements renderable, templatable {
         $context['sesskey'] = sesskey();
         $context['recent'] = $data['recent'] !== null
             ? get_string('recent', 'block_coursectrllearntip', $data['recent']['name']) : '';
+        $award = $data['recent'] !== null ? $this->xp->get_award(
+            $this->courseid,
+            $this->userid,
+            (int) $data['recent']['cmid'],
+            (int) $data['recent']['time'] - self::AWARD_WINDOW
+        ) : ['points' => null];
+        $context['awarded'] = $award['points'] !== null
+            ? get_string('xp_awarded', 'block_coursectrllearntip', $award['points']) : '';
         $context['hastip'] = $data['tip'] !== null;
         $context['tip'] = $data['tip'] !== null ? $this->tip($data['tip'], $data['leads']) : null;
         $context['hasalternative'] = $data['alternative'] !== null;
@@ -143,6 +156,36 @@ class block_content implements renderable, templatable {
         $xp = $this->xp->get($this->courseid, $this->userid);
         $context['xp'] = $xp !== null ? get_string('xp', 'block_coursectrllearntip', (object) $xp) : '';
         return $context;
+    }
+
+    /**
+     * Context of the course.
+     *
+     * @return \context_course|null Null when the course is gone.
+     */
+    private function coursecontext(): ?\context_course {
+        return \context_course::instance($this->courseid, IGNORE_MISSING) ?: null;
+    }
+
+    /**
+     * Moodle's page for switching to another role, for teachers who may do that here.
+     *
+     * The preview is Moodle's own: with the switched role, core decides what is visible, so tiles, counts and
+     * texts are the ones a learner gets. A simulation would only imitate that. It shows the teacher's own
+     * progress, never that of a learner.
+     *
+     * @return string Empty when there is no such role or the role is switched already.
+     */
+    private function preview_url(): string {
+        $context = $this->coursecontext();
+        if (!$this->canopenhub || $context === null || is_role_switched($this->courseid) || !get_switchable_roles($context)) {
+            return '';
+        }
+        $return = (new \moodle_url('/course/view.php', ['id' => $this->courseid]))->out_as_local_url(false);
+        return (new \moodle_url(
+            '/course/switchrole.php',
+            ['id' => $this->courseid, 'switchrole' => -1, 'returnurl' => $return]
+        ))->out(false);
     }
 
     /**

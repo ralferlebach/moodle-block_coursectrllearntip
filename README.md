@@ -58,7 +58,7 @@ No external project homepage has been set up; GitHub is the only canonical proje
 
 ## Theme support
 
-Boost (Moodle 4.5 and 5.3) is tested; keyboard use, axe checks, 320 px width, dark mode and forced colours are part of the Playwright stories. A real screen reader has not been used yet.
+Boost (Moodle 4.5 and 5.3) is tested; keyboard use, axe checks, 320 px width, dark mode and forced colours are part of the Playwright stories. The block was used with the screen reader Orca (stories in `local_coursectrl/tests/screenreader`); NVDA has not been used yet.
 
 ## Plugin repositories / related projects
 
@@ -79,12 +79,14 @@ Boost (Moodle 4.5 and 5.3) is tested; keyboard use, axe checks, 320 px width, da
 | Keyboard, screen sizes from 320 px, colour vision, forced colours, German and English, reminders and calendar subscription | `tests/playwright/` (axe on every story) |
 | Ranking, preferences, institutional calendar, time zones and clock changes, reminders, calendar file | `local_coursectrl`: `tests/local/learner/`, `tests/local/calendar/`, `tests/local/reminder/` |
 
-Not covered by automated tests: a real screen reader, and external assistants or calendars that need an
+Not covered by automated tests: external assistants or calendars that need an
 account. Reports and traces of failed runs are artifacts of the GitHub workflow.
 
 ## Bug reports, support & feature proposals
 
 Use [GitHub Issues](https://github.com/ralferlebach/moodle-block_coursectrllearntip/issues) and [Pull requests](https://github.com/ralferlebach/moodle-block_coursectrllearntip/pulls). Consult existing implementation issues before opening duplicates.
+
+Report security problems as described in [SECURITY.md](SECURITY.md), not in a public issue. [CONTRIBUTING.md](CONTRIBUTING.md) says what a contribution needs; [docs/ci.md](docs/ci.md) describes the automated checks.
 
 ## Moodle release support
 

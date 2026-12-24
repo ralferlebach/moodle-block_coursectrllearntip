@@ -128,4 +128,17 @@
     .block_coursectrllearntip-content {
         transition: opacity .2s;
     }
+    /* Confirmed points appear once, quietly; nothing moves. */
+    .block_coursectrllearntip-awarded {
+        animation: block_coursectrllearntip-appear .8s ease-out 1;
+    }
+}
+
+@keyframes block_coursectrllearntip-appear {
+    from {
+        opacity: 0;
+    }
+    to {
+        opacity: 1;
+    }
 }

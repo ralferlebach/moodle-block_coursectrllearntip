@@ -49,6 +49,7 @@ tests/load/*.jtl
 tests/load/.load-env
 tests/playwright/test-results/
 tests/playwright/playwright-report/
+tests/playwright/reports/
 
 # Build artefact, added to release ZIPs only.
 RELEASE-MANIFEST.json
